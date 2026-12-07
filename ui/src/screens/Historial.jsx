@@ -72,14 +72,14 @@ export function CategoryDialog({ open, onClose, category, onSaved }) {
 }
 
 // ---------- Selector de categoría en forma de píldora
-export function CategorySelect({ value, onChange, label = 'Categoría', placeholder }) {
+export function CategorySelect({ value, onChange, label = 'Categoría', placeholder, prefix }) {
   const { categories } = useApp();
   const [creating, setCreating] = useState(false);
   const current = categories.find((c) => c.id === value);
   return (
     <>
       <label className="relative inline-flex h-11 items-center gap-2 rounded-full border border-line-strong px-4 text-[15px] font-medium hover:bg-raised">
-        <span className="sr-only">{label}</span>
+        <span className={prefix ? 'text-muted' : 'sr-only'}>{prefix ?? label}</span>
         {!placeholder && <span className="size-2 rounded-full" style={{ background: current?.color ?? '#8E8E93' }} />}
         <span>{placeholder ?? current?.name ?? 'Sin categoría'}</span>
         <Icon name="chevron" size={12} />

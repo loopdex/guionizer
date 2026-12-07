@@ -4,6 +4,26 @@ import { go, useApp } from '../App.jsx';
 import { Giorno } from '../components/Giorno.jsx';
 import { Card, Panel, Segmented, Icon, IconButton, Hint, Bracket } from '../components/ui.jsx';
 import { mmss, when } from '../format.js';
+import { CategorySelect } from './Historial.jsx';
+
+const FORMATS = [['guion', 'Guion'], ['parrafos', 'Párrafos'], ['corrido', 'Texto corrido']];
+const LAST_SENT = 'guionizer.lastSent';
+
+// Un menú compacto con forma de botón: el <select> nativo va encima, invisible, para teclado y lectores de pantalla
+function ChipSelect({ label, value, options, onChange }) {
+  return (
+    <label className="relative inline-flex h-11 items-center gap-2 rounded-full border border-line-strong px-4 text-[15px] font-medium hover:bg-raised">
+      <span className="text-muted">{label}</span>
+      <span>{options.find(([v]) => v === value)?.[1]}</span>
+      <Icon name="chevron" size={12} />
+      <select value={value} onChange={(e) => onChange(e.target.value)} className="absolute inset-0 cursor-pointer opacity-0">
+        {options.map(([v, l]) => (
+          <option key={v} value={v}>{l}</option>
+        ))}
+      </select>
+    </label>
+  );
+}
 
 const ACCEPT = '.mp4,.mov,.m4v,.webm,.mkv,.mp3,.m4a,.aac,.wav,.ogg,.opus,.flac';
 const ACCEPT_RE = /\.(mp4|mov|m4v|webm|mkv|mp3|m4a|aac|wav|ogg|opus|flac)$/i;
@@ -21,7 +41,9 @@ export function CategoryBadge({ category }) {
 }
 
 export default function Inicio() {
-  const { notify, categories } = useApp();
+  const { notify, categories, config, updateConfig } = useApp();
+  const [categoryId, setCategoryId] = useState(null);
+  const input = useRef(null);
   const [url, setUrl] = useState('');
   const [file, setFile] = useState(null);
   // Siempre arranca en español; el inglés se elige a mano en cada transcripción
@@ -35,7 +57,40 @@ export default function Inicio() {
     // Si ya hay una transcripción corriendo (por ejemplo, tras recargar), vuelve a ella
     api.get('/api/jobs/current').then(({ id }) => id && go(`procesando/${id}`));
     api.get('/api/transcripts').then((l) => setRecent(l.slice(0, 3)));
+    // Si ya diste permiso para leer lo copiado y es un link nuevo, aparece puesto
+    navigator.permissions
+      ?.query({ name: 'clipboard-read' })
+      .then((p) => p.state === 'granted' && navigator.clipboard.readText())
+      .then((t) => t && /https?:\/\//.test(t) && t.trim() !== sessionStorage.getItem(LAST_SENT) && setUrl((u) => u || t.trim()))
+      .catch(() => {});
   }, []);
+
+  // ⌘V en cualquier parte de la pantalla pega el link en la barra
+  useEffect(() => {
+    const onPaste = (e) => {
+      if (e.target.closest?.('input, textarea, select')) return;
+      const t = e.clipboardData?.getData('text')?.trim();
+      if (!t) return;
+      e.preventDefault();
+      setFile(null);
+      setUrl(t);
+      input.current?.focus();
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, []);
+
+  const pasteNow = async () => {
+    try {
+      const t = (await navigator.clipboard.readText()).trim();
+      if (!t) return notify('No hay nada copiado.', true);
+      setFile(null);
+      setUrl(t);
+      input.current?.focus();
+    } catch {
+      notify('Tu navegador no dejó leer lo copiado. Pega con ⌘V.', true);
+    }
+  };
 
   const pickFile = (f) => {
     if (!f) return;
@@ -50,7 +105,9 @@ export default function Inicio() {
     setBusy(true);
     try {
       // Si ya hay algo transcribiéndose, lo nuevo queda en fila y se muestra lo que corre
-      const { current } = file ? await api.upload(file, lang) : await api.post(`/api/jobs?lang=${lang}`, { urls: links.length ? links : [url.trim()] });
+      const qs = new URLSearchParams({ lang, ...(categoryId && { category: categoryId }) });
+      const { current } = file ? await api.upload(file, qs) : await api.post(`/api/jobs?${qs}`, { urls: links.length ? links : [url.trim()] });
+      if (!file) sessionStorage.setItem(LAST_SENT, url.trim());
       go(`procesando/${current}`);
     } catch (err) {
       notify(err.message, true);
@@ -111,6 +168,7 @@ export default function Inicio() {
           <label className="flex items-center text-xl">
             <span className="sr-only">Link del Reel</span>
             <input
+              ref={input}
               type="text"
               inputMode="url"
               value={url}
@@ -132,6 +190,14 @@ export default function Inicio() {
                 <Icon name="plus" size={18} strokeWidth={1.8} />
               </button>
               <input ref={fileInput} type="file" accept={ACCEPT} hidden onChange={(e) => pickFile(e.target.files[0])} />
+              <button
+                type="button"
+                onClick={pasteNow}
+                className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border border-line-strong px-4 text-[15px] font-medium text-ink transition-colors hover:bg-raised"
+              >
+                <Icon name="copy" size={15} />
+                Pegar
+              </button>
               <span className="text-[13px] text-muted">MP4, MOV, MP3 o WAV</span>
             </div>
             <div className="flex items-center gap-2.5">
@@ -148,6 +214,12 @@ export default function Inicio() {
             </div>
           </div>
         </form>
+        <div className="mx-1 mt-3 flex flex-wrap items-center gap-2.5">
+          {/* Los ajustes llegan un instante después que la pantalla */}
+          {config && <ChipSelect label="Formato" value={config.cleaning.format} options={FORMATS} onChange={(format) => updateConfig({ cleaning: { format } }).catch((e) => notify(e.message, true))} />}
+          <CategorySelect prefix="Guardar en" label="Guardar en" value={categoryId} onChange={setCategoryId} />
+          <span className="ml-auto whitespace-nowrap font-mono text-xs text-muted">⌘V pega · ↩ transcribe</span>
+        </div>
         <div className="mx-2 mb-1 mt-3">
           <Hint>
             {links.length > 1

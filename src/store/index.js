@@ -9,13 +9,13 @@ import { DEFAULT_FILLERS } from '../cleaner/index.js';
 
 const ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const HEX_RE = /^#[0-9a-f]{6}$/i;
-const BROWSERS = ['chrome', 'safari', 'firefox', 'brave', 'edge', 'none'];
+const BROWSERS = ['auto', 'chrome', 'safari', 'firefox', 'brave', 'edge', 'none'];
 
 const FORMATS = ['guion', 'parrafos', 'corrido'];
 export const DEFAULT_CONFIG = {
   color: '#E5173F',
   theme: 'dark',
-  browser: 'chrome',
+  browser: 'auto',
   ownYtDlp: true,
   cleaning: { fillers: true, repeats: true, format: 'guion', fillerWords: DEFAULT_FILLERS },
   outputDir: path.join(os.homedir(), 'Downloads'),

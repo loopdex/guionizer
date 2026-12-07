@@ -8,6 +8,7 @@ import { TMP, WHISPER, MODEL } from '../paths.js';
 import { ytdlpPath, ffmpegPath } from '../doctor/index.js';
 import { clean, spoken } from '../cleaner/index.js';
 import { getConfig, saveTranscript } from '../store/index.js';
+import { browsers } from '../system.js';
 
 // Peso de cada paso en la barra general
 const STEPS = { download: [0, 15], convert: [15, 20], transcribe: [20, 95], clean: [95, 100] };
@@ -48,13 +49,14 @@ function hhmmssToSec(s) {
 
 /** Un trabajo emite eventos 'event' y guarda la lista para quien se conecte tarde. */
 export class Job extends EventEmitter {
-  constructor({ url, file, fileName, lang }) {
+  constructor({ url, file, fileName, lang, categoryId = null }) {
     super();
     this.id = randomUUID();
     this.url = url;
     this.file = file;
     this.fileName = fileName;
     this.lang = lang === 'en' ? 'en' : 'es';
+    this.categoryId = categoryId;
     this.dir = path.join(TMP, this.id);
     this.events = [];
     this.child = null;
@@ -126,14 +128,22 @@ export class Job extends EventEmitter {
       if (e instanceof JobError) throw e;
       // Instagram a veces pide sesión: reintenta con las cookies del navegador elegido
       const needsLogin = /login|log in|cookies|rate.?limit|private|not available/i.test(e.message);
-      if (needsLogin && cfg.browser !== 'none') {
-        this.step('download', 0, 'Usando tu sesión del navegador');
-        try {
-          await this.exec(ytdlp, ['--cookies-from-browser', cfg.browser, ...base], onLine);
-        } catch (e2) {
-          if (e2 instanceof JobError) throw e2;
-          throw new JobError('No se pudo descargar el video, ni con tu sesión del navegador. Descárgalo y arrástralo aquí.', 'download_failed');
+      // Automático: el navegador principal de la Mac y luego los demás instalados, hasta que uno tenga la sesión
+      const tries =
+        cfg.browser === 'none' ? [] : cfg.browser === 'auto' ? await browsers() : [{ name: cfg.browser[0].toUpperCase() + cfg.browser.slice(1), spec: cfg.browser }];
+      if (needsLogin && tries.length) {
+        let ok = false;
+        for (const b of tries) {
+          this.step('download', 0, `Usando tu sesión de ${b.name}`);
+          try {
+            await this.exec(ytdlp, ['--cookies-from-browser', b.spec, ...base], onLine);
+            ok = true;
+            break;
+          } catch (e2) {
+            if (e2 instanceof JobError) throw e2;
+          }
         }
+        if (!ok) throw new JobError('No se pudo descargar el video, ni con la sesión de tus navegadores. Descárgalo y arrástralo aquí.', 'download_failed');
       } else {
         throw new JobError('No se pudo descargar el video. Revisa el link o descárgalo y arrástralo aquí.', 'download_failed');
       }
@@ -239,6 +249,7 @@ export class Job extends EventEmitter {
       const title = first.length <= 80 ? first : first.slice(0, first.lastIndexOf(' ', 79)).replace(/[,;:]$/, '') + '…';
       const transcript = await saveTranscript({
         title,
+        categoryId: this.categoryId,
         text: result.text,
         segments,
         lang: this.lang,

@@ -17,6 +17,9 @@ function Stat({ label, value, accent }) {
 
 // El guion se guarda como texto plano; los encabezados en su propia línea separan las partes
 const HEAD = /^(GANCHO|DESARROLLO|CIERRE|CTA)$/m;
+// Tamaños de letra del guion (A− / A+); se recuerda en este navegador
+const SIZES = [15, 17, 19, 22, 26];
+const SIZE_KEY = 'guionizer.textSize';
 const PART_NAME = { GANCHO: 'Gancho', DESARROLLO: 'Desarrollo', CIERRE: 'Cierre', CTA: 'CTA' };
 const toParts = (text) => {
   const bits = text.split(new RegExp(HEAD.source, 'gm'));
@@ -28,13 +31,13 @@ const toParts = (text) => {
 };
 const fromParts = (parts) => parts.map((p) => (p.label ? `${p.label}\n${p.body}` : p.body)).join('\n\n');
 
-function Grow({ value, onChange, onBlur, label }) {
+function Grow({ value, onChange, onBlur, label, size }) {
   const ref = useRef(null);
   useEffect(() => {
     const el = ref.current;
     el.style.height = 'auto';
     el.style.height = el.scrollHeight + 'px';
-  }, [value]);
+  }, [value, size]);
   return (
     <label className="block">
       <span className="sr-only">{label}</span>
@@ -45,7 +48,8 @@ function Grow({ value, onChange, onBlur, label }) {
         onBlur={onBlur}
         spellCheck
         rows={1}
-        className="block w-full resize-none overflow-hidden border-0 bg-transparent p-0 text-[17px] leading-[1.65] text-ink outline-none"
+        style={{ fontSize: size }}
+        className="block w-full resize-none overflow-hidden border-0 bg-transparent p-0 leading-[1.65] text-ink outline-none"
       />
     </label>
   );
@@ -57,6 +61,12 @@ export default function Resultado({ id }) {
   const [view, setView] = useState('guion');
   const [text, setText] = useState('');
   const [title, setTitle] = useState('');
+  const [sizeAt, setSizeAt] = useState(() => Math.min(SIZES.length - 1, Math.max(0, Number(localStorage.getItem(SIZE_KEY) ?? 1) || 0)));
+  const zoom = (d) => {
+    const n = Math.min(SIZES.length - 1, Math.max(0, sizeAt + d));
+    localStorage.setItem(SIZE_KEY, n);
+    setSizeAt(n);
+  };
 
   useEffect(() => {
     api.get(`/api/transcripts/${id}`).then(
@@ -68,6 +78,23 @@ export default function Resultado({ id }) {
       () => setT(false),
     );
   }, [id]);
+
+  // ⌘⇧C copia todo el guion; Esc sale de lo que editas o vuelve atrás
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.defaultPrevented || document.querySelector('dialog[open]')) return;
+      if (e.metaKey && e.shiftKey && e.key.toLowerCase() === 'c') {
+        e.preventDefault();
+        navigator.clipboard.writeText(text).then(() => notify('Guion copiado'));
+      } else if (e.key === 'Escape') {
+        if (document.activeElement?.matches('input, textarea')) document.activeElement.blur();
+        else if (history.length > 1) history.back();
+        else go('');
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [text]);
 
   if (t === null) return null;
   if (t === false) {
@@ -94,6 +121,7 @@ export default function Resultado({ id }) {
     await navigator.clipboard.writeText(value);
     notify(`${what} copiado`);
   };
+
 
   const exportTxt = async () => {
     try {
@@ -126,6 +154,10 @@ export default function Resultado({ id }) {
             <p className="m-0 mt-1 truncate font-mono text-[13px] text-muted">
               {SOURCES[t.source?.type] ?? 'Origen'} · {account(t) && `${account(t)} · `}{source} · {when(t.createdAt)}
             </p>
+          </div>
+          <div className="flex items-center gap-1 rounded-full border border-line p-1" role="group" aria-label="Tamaño de letra">
+            <IconButton label="Letra más chica" className="size-8 text-[13px] font-semibold disabled:opacity-30" disabled={sizeAt === 0} onClick={() => zoom(-1)}>A−</IconButton>
+            <IconButton label="Letra más grande" className="size-8 text-[17px] font-semibold disabled:opacity-30" disabled={sizeAt === SIZES.length - 1} onClick={() => zoom(1)}>A+</IconButton>
           </div>
           <Segmented label="Vista" options={[['guion', 'Guion'], ['tiempos', 'Con tiempos']]} value={view} onChange={setView} />
         </div>
@@ -161,6 +193,7 @@ export default function Resultado({ id }) {
                   )}
                   <Grow
                     label={part.label ? `${part.label} (puedes editarlo)` : 'Guion (puedes editarlo)'}
+                    size={SIZES[sizeAt]}
                     value={part.body}
                     onChange={(body) => setText(fromParts(parts.map((p, j) => (j === i ? { ...p, body } : p))))}
                     onBlur={() => text !== t.text && save({ text })}
@@ -171,7 +204,7 @@ export default function Resultado({ id }) {
           ) : (
             <ol className="m-0 flex list-none flex-col gap-3 p-0">
               {(t.segments ?? []).map((s, i) => (
-                <li key={i} className="flex gap-4 text-base leading-relaxed">
+                <li key={i} className="flex gap-4 leading-relaxed" style={{ fontSize: SIZES[sizeAt] }}>
                   <span className="shrink-0 pt-0.5 font-mono text-[13px] text-muted">{mmss(s.start)}</span>
                   <span>{s.text}</span>
                 </li>
@@ -190,6 +223,7 @@ export default function Resultado({ id }) {
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
             <CategorySelect value={t.categoryId} onChange={(categoryId) => save({ categoryId })} />
+            <span className="font-mono text-xs text-muted">⌘⇧C copia · Esc vuelve</span>
             <Button onClick={() => copy()}><Icon name="copy" />Copiar</Button>
             <Button variant="light" onClick={exportTxt}><Icon name="download" />Descargar .txt</Button>
           </div>

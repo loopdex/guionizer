@@ -6,7 +6,7 @@ import { spawn } from 'node:child_process';
 import { HOME, PKG_ROOT } from './paths.js';
 import { runDoctor } from './doctor/index.js';
 import { createServer, findPort } from './server/index.js';
-import { removeHome, uninstall, uninstallPlan } from './system.js';
+import { notifyMac, removeHome, uninstall, uninstallPlan } from './system.js';
 import { ensureApp, runningUrl, RUNNING_FILE } from './launcher.js';
 
 const tty = process.stdout.isTTY;
@@ -55,7 +55,6 @@ async function confirm(question, expected) {
 }
 
 const openUrl = (url) => !process.env.GUIONIZER_NO_OPEN && spawn('open', [url], { stdio: 'ignore', detached: true }).unref();
-const notify = (msg) => spawn('osascript', ['-e', `display notification ${JSON.stringify(msg)} with title "Guionizer"`], { stdio: 'ignore' });
 
 /** app: abierto desde la app de Aplicaciones, sin Terminal; se apaga solo si no hay pestañas */
 async function start({ app = false } = {}) {
@@ -69,7 +68,7 @@ async function start({ app = false } = {}) {
   const onProgress = (p) => {
     if (app && !warned) {
       warned = true;
-      notify('Guionizer está descargando lo que le falta. Se abrirá solo cuando termine.');
+      notifyMac('Guionizer está descargando lo que le falta. Se abrirá solo cuando termine.');
     }
     printProgress(p);
   };

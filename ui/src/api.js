@@ -26,8 +26,8 @@ export const api = {
   post: (url, body = {}) => request('POST', url, body),
   patch: (url, body) => request('PATCH', url, body),
   del: (url) => request('DELETE', url),
-  upload: (file, lang) =>
-    request('POST', `/api/jobs?lang=${lang}`, file, {
+  upload: (file, qs) =>
+    request('POST', `/api/jobs?${qs}`, file, {
       'content-type': 'application/octet-stream',
       'x-file-name': encodeURIComponent(file.name),
     }),

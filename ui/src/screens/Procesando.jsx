@@ -80,16 +80,19 @@ export default function Procesando({ id }) {
   const loadQueue = () => api.get('/api/queue').then((q) => (setQueue(q), q));
 
   // Con varios links: al terminar uno (bien o mal) sigue el próximo; al final, al historial
+  // Aviso de la Mac solo si estás en otra app o pestaña
+  const tellMac = (text) => document.hidden && api.post('/api/notify', { text: text.slice(0, 200) }).catch(() => {});
+
   const next = async () => {
     const { id: running } = await api.get('/api/jobs/current');
     if (running) return go(`procesando/${running}`);
     const q = await loadQueue();
     const ok = q.filter((j) => j.state === 'done').length;
     const failed = q.filter((j) => j.state === 'error').length;
-    notify(
-      failed ? `Listo: ${ok} de ${q.length}. ${plural(failed, 'no se pudo transcribir', 'no se pudieron transcribir')}.` : `Listo: ${plural(ok, 'transcripción', 'transcripciones')}`,
-      failed > 0,
-    );
+    const summary =
+      failed ? `Listo: ${ok} de ${q.length}. ${plural(failed, 'no se pudo transcribir', 'no se pudieron transcribir')}.` : `Listo: ${plural(ok, 'transcripción', 'transcripciones')}`;
+    notify(summary, failed > 0);
+    tellMac(summary);
     go('historial');
   };
 
@@ -112,14 +115,21 @@ export default function Procesando({ id }) {
             setSegments((s) => [...s, ev]);
           } else if (ev.type === 'done') {
             es.close();
-            batch ? next() : go(`resultado/${ev.transcript.id}`);
+            if (batch) next();
+            else {
+              tellMac(`Tu guion está listo: ${ev.transcript.title}`);
+              go(`resultado/${ev.transcript.id}`);
+            }
           } else if (ev.type === 'error') {
             es.close();
             if (batch) {
               if (ev.code !== 'cancelled') notify(ev.message, true);
               next();
             } else if (ev.code === 'cancelled') go('');
-            else setError(ev);
+            else {
+              tellMac(`No se pudo transcribir: ${ev.message}`);
+              setError(ev);
+            }
           }
         };
         // Si el trabajo ya no existe (por ejemplo, el servidor se reinició) no hay nada que esperar

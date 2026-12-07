@@ -27,6 +27,9 @@ test('varios links: se transcriben uno tras otro y se pueden quitar de la fila',
   assert.match((await call('POST', '/api/jobs', { urls: many })).error, /hasta 20/);
   assert.match((await call('POST', '/api/jobs', { urls: ['http://127.0.0.1:1/1', 'no es link'] })).error, /no parece un link/);
 
+  assert.match((await call('POST', '/api/jobs?category=no-existe', { urls: ['http://127.0.0.1:1/z'] })).error, /Categoría inexistente/);
+  assert.match((await call('POST', '/api/notify', { text: '' })).error, /Texto inválido/);
+
   const urls = ['http://127.0.0.1:1/a', 'http://127.0.0.1:1/b', 'http://127.0.0.1:1/b', 'http://127.0.0.1:1/c'];
   const res = await call('POST', '/api/jobs', { urls });
   assert.equal(res.ids.length, 3, 'los repetidos entran una vez');

@@ -89,3 +89,37 @@ export async function uninstall() {
   }
   return inst.kind;
 }
+
+// Navegadores de los que yt-dlp sabe sacar la sesión: [id de macOS, nombre, app, opción de yt-dlp]
+const KNOWN_BROWSERS = [
+  ['com.google.chrome', 'Chrome', 'Google Chrome.app', 'chrome'],
+  ['com.apple.safari', 'Safari', 'Safari.app', 'safari'],
+  ['org.mozilla.firefox', 'Firefox', 'Firefox.app', 'firefox'],
+  ['com.brave.browser', 'Brave', 'Brave Browser.app', 'brave'],
+  ['com.microsoft.edgemac', 'Edge', 'Microsoft Edge.app', 'edge'],
+  ['com.operasoftware.opera', 'Opera', 'Opera.app', 'opera'],
+  // Opera GX guarda la sesión en otra carpeta, con la misma llave de Opera
+  ['com.operasoftware.operagx', 'Opera GX', 'Opera GX.app', `opera:${path.join(os.homedir(), 'Library/Application Support/com.operasoftware.OperaGX')}`],
+  ['com.vivaldi.vivaldi', 'Vivaldi', 'Vivaldi.app', 'vivaldi'],
+];
+
+/** Los navegadores instalados, con el principal de la Mac primero */
+export async function browsers() {
+  let main = 'com.apple.safari'; // si nunca se cambió, el principal es Safari
+  try {
+    const plist = path.join(os.homedir(), 'Library/Preferences/com.apple.LaunchServices/com.apple.launchservices.secure.plist');
+    const { stdout } = await run('plutil', ['-convert', 'json', '-o', '-', plist]);
+    main = JSON.parse(stdout).LSHandlers?.find((h) => h.LSHandlerURLScheme === 'https')?.LSHandlerRoleAll?.toLowerCase() ?? main;
+  } catch {}
+  const dirs = ['/Applications', path.join(os.homedir(), 'Applications')];
+  const found = [];
+  for (const [id, name, app, spec] of KNOWN_BROWSERS) {
+    if (await Promise.any(dirs.map((d) => fs.access(path.join(d, app)))).then(() => true, () => false)) found.push({ id, name, spec, main: id === main });
+  }
+  return found.sort((a, b) => b.main - a.main);
+}
+
+/** Aviso de la Mac. El texto va como argumento, nunca dentro del script */
+export function notifyMac(text) {
+  spawn('osascript', ['-e', 'on run argv', '-e', 'display notification (item 1 of argv) with title "Guionizer"', '-e', 'end run', text], { stdio: 'ignore' }).on('error', () => {});
+}

@@ -11,7 +11,7 @@ import { UI_DIST, TMP, DEFAULT_PORT } from '../paths.js';
 import * as store from '../store/index.js';
 import { Job, JobError, parseUrl } from '../pipeline/index.js';
 import { runDoctor, checkUpdate } from '../doctor/index.js';
-import { openFolder, storage, uninstallPlan, uninstall, chooseFolder } from '../system.js';
+import { openFolder, storage, uninstallPlan, uninstall, chooseFolder, browsers, notifyMac } from '../system.js';
 
 const MAX_UPLOAD = 2 * 1024 ** 3;
 const MAX_LINKS = 20;
@@ -122,6 +122,9 @@ export async function createServer({ port, onUninstalled, onShutdown, onUpdate, 
 
   app.post('/api/jobs', async (req) => {
     const lang = req.query.lang === 'en' ? 'en' : 'es';
+    // Categoría elegida en la barra: el guion cae directo ahí
+    const categoryId = req.query.category || null;
+    if (categoryId && !(await store.listCategories()).some((c) => c.id === categoryId)) throw new store.InputError('Categoría inexistente');
     if (req.headers['content-type']?.startsWith('application/octet-stream')) {
       const name = path.basename(decodeURIComponent(String(req.headers['x-file-name'] || 'archivo')));
       if (!UPLOAD_EXT.test(name)) throw new JobError('Ese tipo de archivo no se puede transcribir. Usa MP4, MOV, MP3 o WAV.', 'bad_file');
@@ -138,14 +141,14 @@ export async function createServer({ port, onUninstalled, onShutdown, onUpdate, 
         await fsp.rm(file, { force: true });
         throw e instanceof JobError ? e : new JobError('No se pudo recibir el archivo.', 'upload_failed');
       }
-      return { id: enqueue({ file, fileName: name, lang }), current: current.id };
+      return { id: enqueue({ file, fileName: name, lang, categoryId }), current: current.id };
     }
     // Uno o varios links: se revisan todos antes de poner alguno en la fila
     const given = req.body?.urls ?? [req.body?.url];
     if (!Array.isArray(given) || !given.length) throw new JobError('Falta el link.', 'bad_url');
     if (given.length > MAX_LINKS) throw new JobError(`Puedes pegar hasta ${MAX_LINKS} links a la vez.`, 'too_many');
     const urls = [...new Set(given.map(parseUrl))];
-    const ids = urls.map((url) => enqueue({ url, lang }));
+    const ids = urls.map((url) => enqueue({ url, lang, categoryId }));
     return { id: ids[0], ids, current: current.id };
   });
 
@@ -234,6 +237,14 @@ export async function createServer({ port, onUninstalled, onShutdown, onUpdate, 
   app.get('/api/system', () => runDoctor({ install: false }));
   app.post('/api/system/repair', () => runDoctor({ install: true, deep: true, force: true }));
   app.get('/api/storage', () => storage());
+  app.get('/api/browsers', () => browsers());
+  // Aviso de la Mac cuando termina algo y la pestaña no está a la vista
+  app.post('/api/notify', async (req) => {
+    const text = req.body?.text;
+    if (typeof text !== 'string' || !text.trim() || text.length > 200) throw new store.InputError('Texto inválido');
+    notifyMac(text);
+    return { ok: true };
+  });
   app.post('/api/choose-folder', async () => {
     const dir = await chooseFolder();
     return dir ? store.updateConfig({ outputDir: dir }) : store.getConfig();

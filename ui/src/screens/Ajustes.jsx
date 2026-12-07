@@ -120,10 +120,20 @@ export default function Ajustes() {
     loadStorage();
   }, []);
 
+  const [found, setFound] = useState([]); // navegadores instalados, el principal primero
+  useEffect(() => {
+    api.get('/api/browsers').then(setFound, () => {});
+  }, []);
+
   if (!config) return null;
 
   const set = (patch) => updateConfig(patch).catch((e) => notify(e.message, true));
   const setCleaning = (k, v) => set({ cleaning: { [k]: v } });
+
+  const browserHint =
+    config.browser === 'auto' && found.length
+      ? `Usa ${found[0].name}, tu navegador principal${found.length > 1 ? `; si ahí no tienes sesión, prueba ${found.slice(1).map((b) => b.name).join(' y ')}` : ''}. Solo cuando un video pide iniciar sesión. Nunca se guarda tu contraseña.`
+      : 'Se usa solo cuando un video pide iniciar sesión. Nunca se guarda tu contraseña.';
 
   const openFolder = () => api.post('/api/open-folder').catch((e) => notify(e.message, true));
   const chooseFolder = async () => {
@@ -196,10 +206,10 @@ export default function Ajustes() {
       </Section>
 
       <Section title="Instagram">
-        <Row label="Navegador para la sesión" hint="Se usa solo cuando un Reel pide iniciar sesión. Nunca se guarda tu contraseña.">
+        <Row label="Navegador para la sesión" hint={browserHint}>
           <Segmented
             label="Navegador"
-            options={[['chrome', 'Chrome'], ['safari', 'Safari'], ['firefox', 'Firefox'], ['none', 'Ninguno']]}
+            options={[['auto', 'Automático'], ['chrome', 'Chrome'], ['safari', 'Safari'], ['firefox', 'Firefox'], ['none', 'Ninguno']]}
             value={config.browser}
             onChange={(browser) => set({ browser })}
           />
