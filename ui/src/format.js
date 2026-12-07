@@ -39,8 +39,12 @@ export const readingSec = (words = 0) => Math.round((words / 150) * 60);
 
 export const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
-// La cuenta que publicó el Reel; en Instagram es un @usuario
-export const account = (t) => (t.source?.author ? (t.source.type === 'instagram' ? `@${t.source.author}` : t.source.author) : null);
+// La cuenta que publicó el video, como @usuario cuando el sitio lo tiene
+export const account = ({ source: s }) => {
+  if (!s?.author) return null;
+  const handle = ['instagram', 'tiktok', 'youtube'].includes(s.type) && !/^@|\s/.test(s.author);
+  return handle ? `@${s.author}` : s.author;
+};
 
 // Un gancho debería atrapar en los primeros 3 segundos
 export const HOOK_GOAL = 3;

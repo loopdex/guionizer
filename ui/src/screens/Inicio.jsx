@@ -70,7 +70,7 @@ export default function Inicio() {
             en segundos
           </h1>
           <p className="m-0 max-w-[520px] text-lg leading-relaxed text-muted">
-            Pega el link de un Reel o arrastra un video. Se transcribe en tu computadora y recibes el guion limpio, listo para copiar.
+            Pega el link de un Reel, TikTok o Short, o arrastra un video. Se transcribe en tu computadora y recibes el guion limpio, listo para copiar.
           </p>
         </div>
         <div className="flex flex-[1_1_220px] justify-center">
@@ -113,7 +113,7 @@ export default function Inicio() {
               value={url}
               disabled={Boolean(file)}
               onChange={(e) => setUrl(e.target.value)}
-              placeholder={dragging ? 'Suelta el video aquí' : file ? 'Listo para transcribir el archivo' : 'Pega el link del Reel… o arrastra un video aquí'}
+              placeholder={dragging ? 'Suelta el video aquí' : file ? 'Listo para transcribir el archivo' : 'Pega el link del Reel, TikTok o Short… o arrastra un video aquí'}
               className="min-w-0 flex-1 border-0 bg-transparent py-2 text-ink caret-primary outline-none placeholder:text-muted focus-visible:outline-none"
               autoFocus
             />

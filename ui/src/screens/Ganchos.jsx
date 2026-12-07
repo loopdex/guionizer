@@ -26,7 +26,7 @@ export default function Ganchos() {
           Ganchos <Bracket value={items.length} />
         </h1>
         <p className="m-0 text-base text-muted">
-          El inicio de cada Reel que transcribiste. Un buen gancho atrapa en los primeros {HOOK_GOAL} segundos.
+          El inicio de cada video que transcribiste. Un buen gancho atrapa en los primeros {HOOK_GOAL} segundos.
         </p>
       </div>
 

@@ -27,12 +27,15 @@ function sourceOf(url) {
   return 'web';
 }
 
+// Dónde trae cada sitio el @usuario de quien publicó (los otros campos son el nombre visible)
+const AUTHOR = { instagram: '%(channel,uploader)s', tiktok: '%(uploader,channel)s', youtube: '%(uploader_id,channel)s' };
+
 export function parseUrl(input) {
   let url;
   try {
     url = new URL(String(input).trim());
   } catch {
-    throw new JobError('Eso no parece un link. Copia el link del Reel y pégalo aquí.', 'bad_url');
+    throw new JobError('Eso no parece un link. Copia el link del video y pégalo aquí.', 'bad_url');
   }
   if (!['http:', 'https:'].includes(url.protocol)) throw new JobError('El link debe empezar con https://', 'bad_url');
   return url.toString();
@@ -112,8 +115,7 @@ export class Job extends EventEmitter {
   async downloadAudio() {
     const cfg = await getConfig();
     const ytdlp = await ytdlpPath();
-    // La cuenta que publicó el Reel (en Instagram, «channel» es el @usuario)
-    const base = ['-f', 'ba/b', '--no-playlist', '--newline', '--no-part', '--print-to-file', '%(channel,uploader)s', path.join(this.dir, 'author.txt'), '-o', path.join(this.dir, 'audio.%(ext)s'), this.url];
+    const base = ['-f', 'ba/b', '--no-playlist', '--newline', '--no-part', '--print-to-file', AUTHOR[sourceOf(this.url)] ?? '%(uploader,channel)s', path.join(this.dir, 'author.txt'), '-o', path.join(this.dir, 'audio.%(ext)s'), this.url];
     const onLine = (l) => {
       const m = l.match(/\[download\]\s+([\d.]+)%/);
       if (m) this.step('download', Math.min(100, Number(m[1])));
@@ -130,10 +132,10 @@ export class Job extends EventEmitter {
           await this.exec(ytdlp, ['--cookies-from-browser', cfg.browser, ...base], onLine);
         } catch (e2) {
           if (e2 instanceof JobError) throw e2;
-          throw new JobError('No se pudo descargar el Reel, ni con tu sesión del navegador. Descárgalo y arrástralo aquí.', 'download_failed');
+          throw new JobError('No se pudo descargar el video, ni con tu sesión del navegador. Descárgalo y arrástralo aquí.', 'download_failed');
         }
       } else {
-        throw new JobError('No se pudo descargar el Reel. Revisa el link o descárgalo y arrástralo aquí.', 'download_failed');
+        throw new JobError('No se pudo descargar el video. Revisa el link o descárgalo y arrástralo aquí.', 'download_failed');
       }
     }
     const f = (await fs.readdir(this.dir)).find((n) => n.startsWith('audio.'));
@@ -229,7 +231,8 @@ export class Job extends EventEmitter {
         })
         .join(' ');
       const result = clean(raw, { lang: this.lang, ...cfg.cleaning });
-      if (!result.text) throw new JobError('No se escuchó voz en el audio.', 'no_speech');
+      // Solo música (recetas, bailes): no hay nada que transcribir
+      if (!spoken(result.text)) throw new JobError('No se escuchó voz: el video parece tener solo música.', 'no_speech');
       const sentences = spoken(result.text).split(/(?<=[.!?…])\s+/);
       const first = sentences.find((x) => x.split(/\s+/).length >= 4) ?? sentences[0];
       // Corta en un espacio para no partir palabras

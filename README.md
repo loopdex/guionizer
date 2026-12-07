@@ -1,6 +1,6 @@
 # Guionizer
 
-**Del Reel al guion en segundos.** Pegas el link de un Reel o arrastras un video, Whisper lo transcribe en tu computadora y recibes el guion limpio, listo para copiar.
+**Del Reel al guion en segundos.** Pegas el link de un Reel de Instagram, un TikTok o un YouTube Short, o arrastras un video, Whisper lo transcribe en tu computadora y recibes el guion limpio, listo para copiar.
 
 Gratis, sin cuentas y sin API keys. El audio nunca sale de tu computadora.
 
