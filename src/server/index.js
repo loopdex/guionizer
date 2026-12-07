@@ -147,8 +147,14 @@ export async function createServer({ port, onUninstalled, onShutdown, onUpdate, 
 
   // ---------- Historial
   app.get('/api/transcripts', () => store.listTranscripts());
-  app.get('/api/transcripts/:id', async (req, reply) => (await store.getTranscript(req.params.id)) ?? reply.code(404).send({ error: 'No existe' }));
-  app.patch('/api/transcripts/:id', async (req, reply) => (await store.updateTranscript(req.params.id, req.body ?? {})) ?? reply.code(404).send({ error: 'No existe' }));
+  app.get('/api/transcripts/:id', async (req, reply) => {
+    const t = await store.getTranscript(req.params.id);
+    return t ? { ...t, ...store.rhythm(t) } : reply.code(404).send({ error: 'No existe' });
+  });
+  app.patch('/api/transcripts/:id', async (req, reply) => {
+    const t = await store.updateTranscript(req.params.id, req.body ?? {});
+    return t ? { ...t, ...store.rhythm(t) } : reply.code(404).send({ error: 'No existe' });
+  });
   app.post('/api/transcripts/delete', async (req) => {
     const ids = req.body?.ids;
     if (req.body?.all === true) return { deleted: await store.deleteAllTranscripts() };

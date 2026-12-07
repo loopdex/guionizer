@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from '../api.js';
 import { go, useApp } from '../App.jsx';
 import { Giorno } from '../components/Giorno.jsx';
-import { Button, Card, Panel, Segmented, Hint, Icon, HeaderIcon } from '../components/ui.jsx';
-import { mmss, plural, readingSec, SOURCES, when } from '../format.js';
+import { Button, Card, Panel, Segmented, Hint, Icon, IconButton, HeaderIcon } from '../components/ui.jsx';
+import { account, HOOK_GOAL, hookTone, mmss, plural, readingSec, SOURCES, when } from '../format.js';
 import { CategorySelect } from './Historial.jsx';
 
 function Stat({ label, value, accent }) {
@@ -17,6 +17,7 @@ function Stat({ label, value, accent }) {
 
 // El guion se guarda como texto plano; los encabezados en su propia línea separan las partes
 const HEAD = /^(GANCHO|DESARROLLO|CIERRE|CTA)$/m;
+const PART_NAME = { GANCHO: 'Gancho', DESARROLLO: 'Desarrollo', CIERRE: 'Cierre', CTA: 'CTA' };
 const toParts = (text) => {
   const bits = text.split(new RegExp(HEAD.source, 'gm'));
   if (bits.length === 1) return [{ label: null, body: text }];
@@ -89,9 +90,9 @@ export default function Resultado({ id }) {
     }
   };
 
-  const copy = async () => {
-    await navigator.clipboard.writeText(text);
-    notify('Guion copiado');
+  const copy = async (value = text, what = 'Guion') => {
+    await navigator.clipboard.writeText(value);
+    notify(`${what} copiado`);
   };
 
   const exportTxt = async () => {
@@ -123,7 +124,7 @@ export default function Resultado({ id }) {
               />
             </label>
             <p className="m-0 mt-1 truncate font-mono text-[13px] text-muted">
-              {SOURCES[t.source?.type] ?? 'Origen'} · {source} · {when(t.createdAt)}
+              {SOURCES[t.source?.type] ?? 'Origen'} · {account(t) && `${account(t)} · `}{source} · {when(t.createdAt)}
             </p>
           </div>
           <Segmented label="Vista" options={[['guion', 'Guion'], ['tiempos', 'Con tiempos']]} value={view} onChange={setView} />
@@ -133,6 +134,7 @@ export default function Resultado({ id }) {
           <Stat label="DURACIÓN" value={mmss(t.duration)} />
           <Stat label="PALABRAS" value={t.words} />
           <Stat label="LECTURA" value={mmss(readingSec(t.words))} />
+          {t.duration > 0 && <Stat label="PAL/MIN" value={Math.round(t.words / (t.duration / 60))} />}
           <Stat label="MULETILLAS" value={t.removedFillers} accent />
           <Panel className="grid flex-[0_0_120px] place-items-center p-1">
             <Giorno pose="listo" width={96} />
@@ -144,7 +146,19 @@ export default function Resultado({ id }) {
             <div className="flex flex-col gap-6">
               {toParts(text).map((part, i, parts) => (
                 <section key={part.label ?? i} aria-label={part.label ?? 'Guion'} className="flex flex-col gap-2.5">
-                  {part.label && <span className="whitespace-pre font-mono text-xs font-medium tracking-[0.08em] text-primary">[ {part.label} ]</span>}
+                  {part.label && (
+                    <div className="flex items-center gap-3">
+                      <span className="whitespace-pre font-mono text-xs font-medium tracking-[0.08em] text-primary">[ {part.label} ]</span>
+                      {part.label === 'GANCHO' && t.hookSec !== null && (
+                        <span className={`font-mono text-xs ${hookTone(t.hookSec)}`}>
+                          {t.hookSec} s {t.hookSec <= HOOK_GOAL ? '· atrapa rápido' : `· más de ${HOOK_GOAL} s`}
+                        </span>
+                      )}
+                      <IconButton label={`Copiar ${PART_NAME[part.label]}`} className="-my-2 ml-auto size-8" onClick={() => copy(part.body.trim(), PART_NAME[part.label])}>
+                        <Icon name="copy" size={14} />
+                      </IconButton>
+                    </div>
+                  )}
                   <Grow
                     label={part.label ? `${part.label} (puedes editarlo)` : 'Guion (puedes editarlo)'}
                     value={part.body}
@@ -176,7 +190,7 @@ export default function Resultado({ id }) {
           </div>
           <div className="flex flex-wrap items-center gap-2.5">
             <CategorySelect value={t.categoryId} onChange={(categoryId) => save({ categoryId })} />
-            <Button onClick={copy}><Icon name="copy" />Copiar</Button>
+            <Button onClick={() => copy()}><Icon name="copy" />Copiar</Button>
             <Button variant="light" onClick={exportTxt}><Icon name="download" />Descargar .txt</Button>
           </div>
         </div>

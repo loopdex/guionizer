@@ -78,3 +78,28 @@ export function structure(pieces, lang = 'es') {
     .map(([label, ps, turn]) => `${label}\n${paragraphs(ps, turn).join('\n\n')}`)
     .join('\n\n');
 }
+
+/** El texto de una parte del guion (GANCHO, CTA…), o '' si no la tiene */
+export const section = (text, label) =>
+  text.match(new RegExp(`(?:^|\\n)${label}\\n([\\s\\S]*?)(?=\\n\\n(?:GANCHO|DESARROLLO|CIERRE|CTA)\\n|$)`))?.[1].trim() ?? '';
+
+const norm = (s) => s.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+
+/** Segundo en que termina de decirse `part` (el inicio del guion), con los tiempos de Whisper. null si no se encuentra */
+export function endsAt(part, segments) {
+  // Whisper da tiempos por frase: dentro de una, cada palabra se reparte el tiempo por igual
+  const heard = segments.flatMap((s) => {
+    const w = norm(s.text);
+    return w.map((x, i) => ({ x, t: s.start + ((i + 1) / w.length) * (s.end - s.start) }));
+  });
+  let j = 0;
+  let last = null;
+  for (const w of norm(part)) {
+    // La limpieza quitó muletillas y repeticiones: se busca cada palabra un poco más adelante
+    const k = heard.slice(j, j + 6).findIndex((h) => h.x === w);
+    if (k < 0) continue;
+    j += k + 1;
+    last = heard[j - 1].t;
+  }
+  return last === null ? null : Math.round(last * 10) / 10;
+}

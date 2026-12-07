@@ -6,6 +6,7 @@ import Inicio from './screens/Inicio.jsx';
 import Procesando from './screens/Procesando.jsx';
 import Resultado from './screens/Resultado.jsx';
 import Historial from './screens/Historial.jsx';
+import Ganchos from './screens/Ganchos.jsx';
 import Ajustes from './screens/Ajustes.jsx';
 import Estado from './screens/Estado.jsx';
 import Adios from './screens/Adios.jsx';
@@ -33,7 +34,7 @@ export const go = (path) => {
   location.hash = '#/' + path;
 };
 
-const NAV = [['', 'Inicio'], ['historial', 'Historial'], ['ajustes', 'Ajustes']];
+const NAV = [['', 'Inicio'], ['historial', 'Historial'], ['ganchos', 'Ganchos'], ['ajustes', 'Ajustes']];
 
 function Header({ page, problems }) {
   const active = page === 'procesando' || page === 'resultado' ? '' : page;
@@ -153,6 +154,7 @@ export default function App() {
     procesando: <Procesando id={param} />,
     resultado: <Resultado id={param} />,
     historial: <Historial />,
+    ganchos: <Ganchos />,
     ajustes: <Ajustes />,
     estado: <Estado />,
   };

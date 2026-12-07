@@ -104,10 +104,16 @@ export class Job extends EventEmitter {
     });
   }
 
+  async author() {
+    const a = (await fs.readFile(path.join(this.dir, 'author.txt'), 'utf8').catch(() => '')).trim().split('\n')[0];
+    return a && a !== 'NA' ? a.slice(0, 80) : null;
+  }
+
   async downloadAudio() {
     const cfg = await getConfig();
     const ytdlp = await ytdlpPath();
-    const base = ['-f', 'ba/b', '--no-playlist', '--newline', '--no-part', '-o', path.join(this.dir, 'audio.%(ext)s'), this.url];
+    // La cuenta que publicó el Reel (en Instagram, «channel» es el @usuario)
+    const base = ['-f', 'ba/b', '--no-playlist', '--newline', '--no-part', '--print-to-file', '%(channel,uploader)s', path.join(this.dir, 'author.txt'), '-o', path.join(this.dir, 'audio.%(ext)s'), this.url];
     const onLine = (l) => {
       const m = l.match(/\[download\]\s+([\d.]+)%/);
       if (m) this.step('download', Math.min(100, Number(m[1])));
@@ -233,7 +239,7 @@ export class Job extends EventEmitter {
         text: result.text,
         segments,
         lang: this.lang,
-        source: this.url ? { type: sourceOf(this.url), url: this.url } : { type: 'file', name: this.fileName },
+        source: this.url ? { type: sourceOf(this.url), url: this.url, author: await this.author() } : { type: 'file', name: this.fileName },
         duration: Math.round(duration || segments.at(-1)?.end || 0),
         words: result.words,
         removedFillers: result.removedFillers,

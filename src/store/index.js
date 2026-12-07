@@ -4,7 +4,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { randomUUID } from 'node:crypto';
 import { TRANSCRIPTS, CONFIG_FILE, CATEGORIES_FILE } from '../paths.js';
-import { spoken } from '../cleaner/structure.js';
+import { spoken, section, endsAt } from '../cleaner/structure.js';
 import { DEFAULT_FILLERS } from '../cleaner/index.js';
 
 const ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -136,6 +136,12 @@ export async function saveTranscript(data) {
   return t;
 }
 
+/** El gancho y cuánto tarda en decirse; se calcula al leer para seguir lo que el usuario edite */
+export function rhythm({ text, segments }) {
+  const hook = spoken(section(text, 'GANCHO'));
+  return { hook, hookSec: hook && segments?.length ? endsAt(hook, segments) : null };
+}
+
 export async function getTranscript(id) {
   return readJson(fileFor(id), null);
 }
@@ -151,10 +157,10 @@ export async function listTranscripts() {
   const items = await Promise.all(
     files.filter((f) => f.endsWith('.json')).map((f) => readJson(path.join(TRANSCRIPTS, f), null)),
   );
-  // El listado no lleva el texto completo, solo lo necesario para las filas
+  // El listado no lleva los tiempos; el texto va sin formato, solo para buscar
   return items
     .filter(Boolean)
-    .map(({ text, segments, ...rest }) => ({ ...rest, preview: spoken(text).slice(0, 160) }))
+    .map(({ text, segments, ...rest }) => ({ ...rest, ...rhythm({ text, segments }), body: spoken(text) }))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 

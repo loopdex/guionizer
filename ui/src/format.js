@@ -38,3 +38,10 @@ export const SOURCES = { instagram: 'Instagram', tiktok: 'TikTok', youtube: 'You
 export const readingSec = (words = 0) => Math.round((words / 150) * 60);
 
 export const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+// La cuenta que publicó el Reel; en Instagram es un @usuario
+export const account = (t) => (t.source?.author ? (t.source.type === 'instagram' ? `@${t.source.author}` : t.source.author) : null);
+
+// Un gancho debería atrapar en los primeros 3 segundos
+export const HOOK_GOAL = 3;
+export const hookTone = (sec) => (sec <= HOOK_GOAL ? 'text-ok' : 'text-warn');

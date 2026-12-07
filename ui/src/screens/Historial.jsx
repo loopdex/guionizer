@@ -4,7 +4,7 @@ import { useApp } from '../App.jsx';
 import { Giorno } from '../components/Giorno.jsx';
 import { Button, Card, Segmented, Icon, IconButton, Bracket, Dialog } from '../components/ui.jsx';
 import { PRESETS } from '../theme.js';
-import { dateGroup, mmss, SOURCES, when } from '../format.js';
+import { account, dateGroup, mmss, SOURCES, when } from '../format.js';
 
 // ---------- Crear o editar una categoría
 export function CategoryDialog({ open, onClose, category, onSaved }) {
@@ -112,7 +112,7 @@ function Checkbox({ checked, onChange, label }) {
   );
 }
 
-const GROUPINGS = [['category', 'Categoría'], ['date', 'Fecha'], ['source', 'Origen']];
+const GROUPINGS = [['category', 'Categoría'], ['date', 'Fecha'], ['account', 'Cuenta'], ['source', 'Origen']];
 const DATE_ORDER = ['Hoy', 'Esta semana', 'Este mes', 'Antes'];
 
 export default function Historial() {
@@ -139,7 +139,7 @@ export default function Historial() {
     return items.filter(
       (t) =>
         (filter === 'all' || (filter === 'none' ? !t.categoryId || !catById[t.categoryId] : t.categoryId === filter)) &&
-        (!q || t.title.toLowerCase().includes(q) || t.preview.toLowerCase().includes(q)),
+        (!q || [t.title, t.body, account(t)].some((s) => s?.toLowerCase().includes(q))),
     );
   }, [items, query, filter, catById]);
 
@@ -158,10 +158,13 @@ export default function Historial() {
     } else if (groupBy === 'date') {
       for (const label of DATE_ORDER) map.set(label, { key: label, label, items: [] });
       for (const t of visible) add(dateGroup(t.createdAt), dateGroup(t.createdAt), null, t);
+    } else if (groupBy === 'account') {
+      for (const t of visible) add(account(t) ?? '', account(t) ?? 'Sin cuenta', null, t);
     } else {
       for (const t of visible) add(t.source?.type ?? 'web', SOURCES[t.source?.type] ?? 'Otro sitio', null, t);
     }
-    return [...map.values()].filter((g) => g.items.length);
+    // «Sin cuenta» va al final
+    return [...map.values()].filter((g) => g.items.length).sort((a, b) => (a.key === '') - (b.key === ''));
   }, [visible, groupBy, categories, catById]);
 
   const toggle = (id, on) => {
@@ -307,7 +310,7 @@ export default function Historial() {
               <div key={t.id} className={`flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl px-3.5 py-3 transition-colors ${on ? 'bg-primary-soft' : 'hover:bg-line'}`}>
                 <Checkbox checked={on} onChange={(v) => toggle(t.id, v)} label={`Seleccionar ${t.title}`} />
                 <a href={`#/resultado/${t.id}`} className="min-w-0 flex-[1_1_260px] truncate text-[15px] font-medium text-ink no-underline hover:underline">{t.title}</a>
-                <span className="w-24 font-mono text-xs text-muted">{SOURCES[t.source?.type] ?? ''}</span>
+                <span className="w-36 truncate font-mono text-xs text-muted" title={account(t) ?? undefined}>{account(t) ?? SOURCES[t.source?.type] ?? ''}</span>
                 <Bracket value={mmss(t.duration)} />
                 <span className="w-[84px] whitespace-nowrap text-right text-[13px] text-muted">{when(t.createdAt)}</span>
                 <IconButton label={`Borrar ${t.title}`} onClick={() => askDelete([t.id])}><Icon name="trash" /></IconButton>

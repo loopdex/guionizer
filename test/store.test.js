@@ -14,7 +14,7 @@ test('guarda, lista, edita y borra para siempre', async () => {
   const t = await store.saveTranscript({ title: 'Uno', text: 'Hola mundo.', words: 2 });
   const list = await store.listTranscripts();
   assert.equal(list.length, 1);
-  assert.equal(list[0].preview, 'Hola mundo.');
+  assert.equal(list[0].body, 'Hola mundo.');
   assert.equal('text' in list[0], false);
 
   const edited = await store.updateTranscript(t.id, { text: 'Hola otra vez, mundo.' });

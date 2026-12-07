@@ -102,3 +102,19 @@ test('un decimal al final de la frase no la pega con la siguiente', () => {
   // Si «2.5.» no cerrara la frase, serían 3 frases en un solo párrafo
   assert.equal(clean('Corre 2.5. Salta. Nada. Camina.', { format: 'parrafos' }).text, 'Corre 2.5. Salta. Nada.\n\nCamina.');
 });
+
+test('encuentra el gancho y cuándo termina de decirse', async () => {
+  const { section, endsAt } = await import('../src/cleaner/structure.js');
+  const text = 'GANCHO\nEsto es el gancho. ¿Verdad?\n\nDESARROLLO\nResto.\n\nCTA\nComenta.';
+  assert.equal(section(text, 'GANCHO'), 'Esto es el gancho. ¿Verdad?');
+  assert.equal(section(text, 'CTA'), 'Comenta.');
+  assert.equal(section(text, 'CIERRE'), '');
+  const segments = [
+    { start: 0, end: 2, text: 'Este, esto es el gancho.' },
+    { start: 2, end: 3, text: '¿Verdad?' },
+    { start: 3, end: 9, text: 'Resto. Comenta.' },
+  ];
+  assert.equal(endsAt('Esto es el gancho. ¿Verdad?', segments), 3, 'salta la muletilla «Este»');
+  assert.equal(endsAt('Esto es el gancho.', segments), 2);
+  assert.equal(endsAt('nada que ver', segments), null);
+});
