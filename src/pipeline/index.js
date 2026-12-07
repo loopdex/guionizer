@@ -6,7 +6,7 @@ import { EventEmitter } from 'node:events';
 import { randomUUID } from 'node:crypto';
 import { TMP, WHISPER, MODEL } from '../paths.js';
 import { ytdlpPath, ffmpegPath } from '../doctor/index.js';
-import { clean } from '../cleaner/index.js';
+import { clean, spoken } from '../cleaner/index.js';
 import { getConfig, saveTranscript } from '../store/index.js';
 
 // Peso de cada paso en la barra general
@@ -150,6 +150,30 @@ export class Job extends EventEmitter {
     return { wav: out, duration };
   }
 
+  /** Silencios de 0.6 s o más, medidos contra el volumen promedio (un Reel editado casi no tiene) */
+  async silences(wav) {
+    const ff = (af, onLine) => this.exec(ffmpegPath, ['-hide_banner', '-nostats', '-i', wav, '-af', af, '-f', 'null', '-'], onLine);
+    try {
+      let mean = null;
+      await ff('volumedetect', (l) => {
+        const m = l.match(/mean_volume: (-?[\d.]+) dB/);
+        if (m) mean = Number(m[1]);
+      });
+      if (mean === null) return [];
+      const out = [];
+      await ff(`silencedetect=noise=${mean - 12}dB:d=0.6`, (l) => {
+        const s = l.match(/silence_start: (-?[\d.]+)/);
+        if (s) out.push({ start: Number(s[1]), end: Infinity });
+        const e = l.match(/silence_end: ([\d.]+)/);
+        if (e && out.length) out.at(-1).end = Number(e[1]);
+      });
+      return out;
+    } catch (e) {
+      if (e instanceof JobError) throw e; // cancelado
+      return []; // sin pausas no pasa nada
+    }
+  }
+
   async transcribe(wav) {
     const outBase = path.join(this.dir, 'whisper');
     const args = ['-m', MODEL.file, '-f', wav, '-l', this.lang, '-oj', '-of', outBase, '-pp'];
@@ -190,10 +214,17 @@ export class Job extends EventEmitter {
 
       this.step('clean', 0);
       const cfg = await getConfig();
-      const raw = segments.map((s) => s.text).join(' ');
+      // Una pausa se marca al final de una frase si hay silencio a menos de 1 s de su final
+      const quiet = await this.silences(wav);
+      const raw = segments
+        .map((s, i) => {
+          const pause = i < segments.length - 1 && /[.!?…]$/.test(s.text.trim()) && quiet.some((z) => z.start < s.end + 1 && z.end > s.end - 1);
+          return pause ? `${s.text} [Pausa]` : s.text;
+        })
+        .join(' ');
       const result = clean(raw, { lang: this.lang, ...cfg.cleaning });
       if (!result.text) throw new JobError('No se escuchó voz en el audio.', 'no_speech');
-      const sentences = result.text.split(/(?<=[.!?…])\s+/);
+      const sentences = spoken(result.text).split(/(?<=[.!?…])\s+/);
       const first = sentences.find((x) => x.split(/\s+/).length >= 4) ?? sentences[0];
       // Corta en un espacio para no partir palabras
       const title = first.length <= 80 ? first : first.slice(0, first.lastIndexOf(' ', 79)).replace(/[,;:]$/, '') + '…';

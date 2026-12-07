@@ -268,7 +268,12 @@ export default function Historial() {
         </div>
       )}
 
-      {groups.length === 0 && <p className="m-0 text-center text-base text-muted">No hay resultados para «{query}».</p>}
+      {groups.length === 0 && (
+        <div className="flex flex-col items-center gap-3 py-6 text-center">
+          <Giorno pose="buscando" width={170} />
+          <p className="m-0 text-base text-muted">{query.trim() ? `No hay resultados para «${query.trim()}».` : 'No hay transcripciones en esta categoría.'}</p>
+        </div>
+      )}
 
       {groups.map((g) => (
         <Card key={g.key} aria-label={g.label} className="p-2">

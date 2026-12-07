@@ -45,7 +45,12 @@ test('ajustes con valores por defecto y validación', async () => {
   assert.equal((await store.getConfig()).color, '#E5173F');
   const c = await store.updateConfig({ color: '#22c55e', cleaning: { fillers: false } });
   assert.equal(c.color, '#22C55E');
-  assert.deepEqual(c.cleaning, { fillers: false, repeats: true, paragraphs: true });
+  assert.equal(c.cleaning.fillers, false);
+  assert.equal(c.cleaning.format, 'guion');
+  const w = await store.updateConfig({ cleaning: { format: 'corrido', fillerWords: [' Literal ', 'literal', 'básicamente'] } });
+  assert.deepEqual(w.cleaning.fillerWords, ['literal', 'básicamente']);
+  await assert.rejects(store.updateConfig({ cleaning: { format: 'raro' } }), store.InputError);
+  await assert.rejects(store.updateConfig({ cleaning: { fillerWords: [''] } }), store.InputError);
   await assert.rejects(store.updateConfig({ color: 'red' }), store.InputError);
   await assert.rejects(store.updateConfig({ outputDir: 'relativa' }), store.InputError);
 });

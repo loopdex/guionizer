@@ -5,8 +5,12 @@ import listo from '../../../assets/giorno/listo.svg?raw';
 import error from '../../../assets/giorno/error.svg?raw';
 import vacio from '../../../assets/giorno/vacio.svg?raw';
 import despedida from '../../../assets/giorno/despedida.svg?raw';
+import descargando from '../../../assets/giorno/descargando.svg?raw';
+import transcribiendo from '../../../assets/giorno/transcribiendo.svg?raw';
+import limpiando from '../../../assets/giorno/limpiando.svg?raw';
+import buscando from '../../../assets/giorno/buscando.svg?raw';
 
-const POSES = { bienvenida, procesando, listo, error, vacio, despedida };
+const POSES = { bienvenida, procesando, listo, error, vacio, despedida, descargando, transcribiendo, limpiando, buscando };
 
 export function Giorno({ pose = 'bienvenida', width = 200, className = '' }) {
   return (

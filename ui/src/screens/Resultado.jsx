@@ -15,13 +15,47 @@ function Stat({ label, value, accent }) {
   );
 }
 
+// El guion se guarda como texto plano; los encabezados en su propia línea separan las partes
+const HEAD = /^(GANCHO|DESARROLLO|CIERRE|CTA)$/m;
+const toParts = (text) => {
+  const bits = text.split(new RegExp(HEAD.source, 'gm'));
+  if (bits.length === 1) return [{ label: null, body: text }];
+  // Sin recortar espacios: lo que escribes al final de un párrafo no debe desaparecer
+  const parts = [];
+  for (let i = 1; i < bits.length; i += 2) parts.push({ label: bits[i], body: bits[i + 1].replace(/^\n/, '').replace(/\n\n$/, '') });
+  return parts;
+};
+const fromParts = (parts) => parts.map((p) => (p.label ? `${p.label}\n${p.body}` : p.body)).join('\n\n');
+
+function Grow({ value, onChange, onBlur, label }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const el = ref.current;
+    el.style.height = 'auto';
+    el.style.height = el.scrollHeight + 'px';
+  }, [value]);
+  return (
+    <label className="block">
+      <span className="sr-only">{label}</span>
+      <textarea
+        ref={ref}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onBlur={onBlur}
+        spellCheck
+        rows={1}
+        className="block w-full resize-none overflow-hidden border-0 bg-transparent p-0 text-[17px] leading-[1.65] text-ink outline-none"
+      />
+    </label>
+  );
+}
+
 export default function Resultado({ id }) {
   const { notify } = useApp();
   const [t, setT] = useState(null);
   const [view, setView] = useState('guion');
   const [text, setText] = useState('');
   const [title, setTitle] = useState('');
-  const area = useRef(null);
 
   useEffect(() => {
     api.get(`/api/transcripts/${id}`).then(
@@ -33,14 +67,6 @@ export default function Resultado({ id }) {
       () => setT(false),
     );
   }, [id]);
-
-  // El cuadro de texto crece con el contenido
-  useEffect(() => {
-    const el = area.current;
-    if (!el) return;
-    el.style.height = 'auto';
-    el.style.height = el.scrollHeight + 'px';
-  }, [text, view, t]);
 
   if (t === null) return null;
   if (t === false) {
@@ -115,17 +141,19 @@ export default function Resultado({ id }) {
 
         <Panel className="px-7 py-6">
           {view === 'guion' ? (
-            <label>
-              <span className="sr-only">Guion (puedes editarlo)</span>
-              <textarea
-                ref={area}
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                onBlur={() => text !== t.text && save({ text })}
-                spellCheck
-                className="block w-full resize-none overflow-hidden border-0 bg-transparent p-0 text-[17px] leading-[1.65] text-ink outline-none"
-              />
-            </label>
+            <div className="flex flex-col gap-6">
+              {toParts(text).map((part, i, parts) => (
+                <section key={part.label ?? i} aria-label={part.label ?? 'Guion'} className="flex flex-col gap-2.5">
+                  {part.label && <span className="whitespace-pre font-mono text-xs font-medium tracking-[0.08em] text-primary">[ {part.label} ]</span>}
+                  <Grow
+                    label={part.label ? `${part.label} (puedes editarlo)` : 'Guion (puedes editarlo)'}
+                    value={part.body}
+                    onChange={(body) => setText(fromParts(parts.map((p, j) => (j === i ? { ...p, body } : p))))}
+                    onBlur={() => text !== t.text && save({ text })}
+                  />
+                </section>
+              ))}
+            </div>
           ) : (
             <ol className="m-0 flex list-none flex-col gap-3 p-0">
               {(t.segments ?? []).map((s, i) => (

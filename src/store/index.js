@@ -4,16 +4,19 @@ import path from 'node:path';
 import os from 'node:os';
 import { randomUUID } from 'node:crypto';
 import { TRANSCRIPTS, CONFIG_FILE, CATEGORIES_FILE } from '../paths.js';
+import { spoken } from '../cleaner/structure.js';
+import { DEFAULT_FILLERS } from '../cleaner/index.js';
 
 const ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const HEX_RE = /^#[0-9a-f]{6}$/i;
 const BROWSERS = ['chrome', 'safari', 'firefox', 'brave', 'edge', 'none'];
 
+const FORMATS = ['guion', 'parrafos', 'corrido'];
 export const DEFAULT_CONFIG = {
   color: '#E5173F',
   browser: 'chrome',
   ownYtDlp: true,
-  cleaning: { fillers: true, repeats: true, paragraphs: true },
+  cleaning: { fillers: true, repeats: true, format: 'guion', fillerWords: DEFAULT_FILLERS },
   outputDir: path.join(os.homedir(), 'Downloads'),
 };
 
@@ -65,8 +68,17 @@ export async function updateConfig(patch) {
     next.outputDir = patch.outputDir;
   }
   if (patch.cleaning) {
-    for (const k of Object.keys(DEFAULT_CONFIG.cleaning)) {
-      if (k in patch.cleaning) next.cleaning = { ...next.cleaning, [k]: Boolean(patch.cleaning[k]) };
+    const c = patch.cleaning;
+    for (const k of ['fillers', 'repeats']) if (k in c) next.cleaning = { ...next.cleaning, [k]: Boolean(c[k]) };
+    if ('format' in c) {
+      if (!FORMATS.includes(c.format)) throw new InputError('Formato inválido');
+      next.cleaning = { ...next.cleaning, format: c.format };
+    }
+    if ('fillerWords' in c) {
+      if (!Array.isArray(c.fillerWords) || c.fillerWords.length > 50) throw new InputError('Lista de muletillas inválida');
+      const words = [...new Set(c.fillerWords.map((w) => String(w).trim().toLowerCase()))];
+      if (words.some((w) => !w || w.length > 40)) throw new InputError('Cada muletilla debe tener entre 1 y 40 letras');
+      next.cleaning = { ...next.cleaning, fillerWords: words };
     }
   }
   await writeJson(CONFIG_FILE, next);
@@ -137,7 +149,7 @@ export async function listTranscripts() {
   // El listado no lleva el texto completo, solo lo necesario para las filas
   return items
     .filter(Boolean)
-    .map(({ text, segments, ...rest }) => ({ ...rest, preview: text.slice(0, 160) }))
+    .map(({ text, segments, ...rest }) => ({ ...rest, preview: spoken(text).slice(0, 160) }))
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
@@ -152,7 +164,7 @@ export async function updateTranscript(id, patch) {
   if ('text' in patch) {
     if (typeof patch.text !== 'string') throw new InputError('Texto inválido');
     next.text = patch.text;
-    next.words = patch.text.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+    next.words = spoken(patch.text).split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
   }
   if ('categoryId' in patch) {
     if (patch.categoryId !== null && !(await listCategories()).some((c) => c.id === patch.categoryId)) {

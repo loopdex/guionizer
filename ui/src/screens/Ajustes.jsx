@@ -62,6 +62,45 @@ function ColorPicker({ value, onChange }) {
   );
 }
 
+function FillerList({ words, onChange }) {
+  const [draft, setDraft] = useState('');
+  const add = (e) => {
+    e.preventDefault();
+    const w = draft.trim().toLowerCase();
+    if (w && !words.includes(w)) onChange([...words, w]);
+    setDraft('');
+  };
+  return (
+    <div className="flex w-full flex-wrap items-center gap-2">
+      {words.map((w) => (
+        <span key={w} className="inline-flex h-8 items-center gap-1 rounded-full bg-chip pl-3 pr-1 text-sm">
+          {w}
+          <button
+            type="button"
+            aria-label={`Quitar «${w}»`}
+            onClick={() => onChange(words.filter((x) => x !== w))}
+            className="grid size-6 cursor-pointer place-items-center rounded-full text-muted hover:bg-raised hover:text-ink"
+          >
+            <Icon name="close" size={11} strokeWidth={2} />
+          </button>
+        </span>
+      ))}
+      <form onSubmit={add} className="flex">
+        <label className="flex h-8 items-center rounded-full border border-dashed border-line-strong px-3 focus-within:border-primary">
+          <span className="sr-only">Agregar muletilla</span>
+          <input
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            maxLength={40}
+            placeholder="+ Agregar"
+            className="w-24 border-0 bg-transparent text-sm text-ink outline-none placeholder:text-muted"
+          />
+        </label>
+      </form>
+    </div>
+  );
+}
+
 const BAR = [
   ['models', 'Modelo', '#E5173F'],
   ['bin', 'Herramientas', '#FF7A1A'],
@@ -163,14 +202,20 @@ export default function Ajustes() {
       </Section>
 
       <Section title="Limpieza">
-        <Row label="Quitar muletillas" hint="eh, este, o sea, bueno… Solo en español.">
+        <Row label="Formato" hint="Guion separa Gancho, Desarrollo, Cierre y CTA, y marca [Música] y [Pausa].">
+          <Segmented
+            label="Formato"
+            options={[['guion', 'Guion'], ['parrafos', 'Párrafos'], ['corrido', 'Texto corrido']]}
+            value={config.cleaning.format}
+            onChange={(v) => setCleaning('format', v)}
+          />
+        </Row>
+        <Row label="Quitar muletillas" hint="Los sonidos (eh, mmm) siempre se quitan. Estas palabras solo cuando van sueltas entre comas. Solo en español.">
           <Toggle label="Quitar muletillas" checked={config.cleaning.fillers} onChange={(v) => setCleaning('fillers', v)} />
+          {config.cleaning.fillers && <FillerList words={config.cleaning.fillerWords} onChange={(v) => setCleaning('fillerWords', v)} />}
         </Row>
         <Row label="Quitar repeticiones" hint="«que que» queda como «que».">
           <Toggle label="Quitar repeticiones" checked={config.cleaning.repeats} onChange={(v) => setCleaning('repeats', v)} />
-        </Row>
-        <Row label="Armar párrafos">
-          <Toggle label="Armar párrafos" checked={config.cleaning.paragraphs} onChange={(v) => setCleaning('paragraphs', v)} />
         </Row>
         <Row label="Carpeta de salida" hint="Donde se guardan los .txt que descargas." last>
           <div className="flex items-center gap-2.5">

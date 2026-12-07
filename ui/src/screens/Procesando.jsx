@@ -164,7 +164,7 @@ export default function Procesando({ id }) {
         </Panel>
 
         <Panel className="grid flex-[1_1_200px] place-items-center p-3">
-          <Giorno pose="procesando" width={170} />
+          <Giorno pose={{ download: 'descargando', convert: 'procesando', transcribe: 'transcribiendo', clean: 'limpiando' }[current]} width={170} />
         </Panel>
       </div>
 
