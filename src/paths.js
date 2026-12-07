@@ -30,8 +30,8 @@ export const WHISPER = {
   file: path.join(BIN, 'whisper-cli'),
   url: process.env.GUIONIZER_WHISPER_URL
     || 'https://github.com/loopdex/guionizer/releases/download/whisper-v1.9.6/whisper-cli-macos-arm64',
-  // shortcut: huella del binario compilado en local; reemplazar por la del binario que publique el CI
-  sha256: '58a77feb4ba24665fa43530ecad9c3d41d78aef61e195025a5333ec4bad2b02d',
+  // Huella del binario que publicó el workflow whisper-macos (release whisper-v1.9.6)
+  sha256: 'ec8ce7e2f6229f2cf22de269e78302de0e7c56162c7b29a1c143a22b00b0ac34',
 };
 
 export const MODEL = {

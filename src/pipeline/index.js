@@ -182,7 +182,7 @@ export class Job extends EventEmitter {
 
       this.step('convert', 0);
       const { wav, duration } = await this.convert(input);
-      this.step('convert', 100);
+      this.step('convert', 100, { duration: Math.round(duration) });
 
       this.step('transcribe', 0);
       const segments = await this.transcribe(wav);
@@ -194,7 +194,9 @@ export class Job extends EventEmitter {
       const result = clean(raw, { lang: this.lang, ...cfg.cleaning });
       if (!result.text) throw new JobError('No se escuchó voz en el audio.', 'no_speech');
       const sentences = result.text.split(/(?<=[.!?…])\s+/);
-      const title = (sentences.find((x) => x.split(/\s+/).length >= 4) ?? sentences[0]).replace(/^[¿¡]/, '').slice(0, 80);
+      const first = sentences.find((x) => x.split(/\s+/).length >= 4) ?? sentences[0];
+      // Corta en un espacio para no partir palabras
+      const title = first.length <= 80 ? first : first.slice(0, first.lastIndexOf(' ', 79)).replace(/[,;:]$/, '') + '…';
       const transcript = await saveTranscript({
         title,
         text: result.text,

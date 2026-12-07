@@ -1,0 +1,165 @@
+import { useEffect, useRef, useState } from 'react';
+import { api } from '../api.js';
+import { go, useApp } from '../App.jsx';
+import { Giorno } from '../components/Giorno.jsx';
+import { Button, Card, Panel, Segmented, Hint, Icon, HeaderIcon } from '../components/ui.jsx';
+import { mmss, plural, readingSec, SOURCES, when } from '../format.js';
+import { CategorySelect } from './Historial.jsx';
+
+function Stat({ label, value, accent }) {
+  return (
+    <Panel className="flex flex-[1_1_150px] flex-col gap-2.5 px-[18px] py-4">
+      <span className="whitespace-pre font-mono text-xs text-muted">[ {label} ]</span>
+      <span className={`font-seg text-[32px] ${accent ? 'text-primary' : ''}`}>{value}</span>
+    </Panel>
+  );
+}
+
+export default function Resultado({ id }) {
+  const { notify } = useApp();
+  const [t, setT] = useState(null);
+  const [view, setView] = useState('guion');
+  const [text, setText] = useState('');
+  const [title, setTitle] = useState('');
+  const area = useRef(null);
+
+  useEffect(() => {
+    api.get(`/api/transcripts/${id}`).then(
+      (data) => {
+        setT(data);
+        setText(data.text);
+        setTitle(data.title);
+      },
+      () => setT(false),
+    );
+  }, [id]);
+
+  // El cuadro de texto crece con el contenido
+  useEffect(() => {
+    const el = area.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = el.scrollHeight + 'px';
+  }, [text, view, t]);
+
+  if (t === null) return null;
+  if (t === false) {
+    return (
+      <Card className="flex flex-wrap items-center gap-8 p-8">
+        <Giorno pose="vacio" width={200} />
+        <div className="flex flex-col gap-4">
+          <h1 className="m-0 text-2xl font-semibold">Esta transcripción ya no existe</h1>
+          <Button variant="light" onClick={() => go('historial')}>Ir al historial</Button>
+        </div>
+      </Card>
+    );
+  }
+
+  const save = async (patch) => {
+    try {
+      setT(await api.patch(`/api/transcripts/${id}`, patch));
+    } catch (e) {
+      notify(e.message, true);
+    }
+  };
+
+  const copy = async () => {
+    await navigator.clipboard.writeText(text);
+    notify('Guion copiado');
+  };
+
+  const exportTxt = async () => {
+    try {
+      if (text !== t.text) await save({ text });
+      const { file } = await api.post(`/api/transcripts/${id}/export`);
+      notify(`Guardado en ${file.replace(/^\/Users\/[^/]+/, '~')}`);
+    } catch (e) {
+      notify(e.message, true);
+    }
+  };
+
+  const source = t.source?.type === 'file' ? t.source.name : t.source?.url?.replace(/^https?:\/\/(www\.)?/, '');
+
+  return (
+    <>
+      <Card aria-label="Guion listo" className="flex flex-col gap-4 p-5">
+        <div className="flex flex-wrap items-center gap-4">
+          <HeaderIcon tone="ok"><Icon name="doc" size={24} strokeWidth={1.6} /></HeaderIcon>
+          <div className="min-w-0 flex-[1_1_300px]">
+            <label>
+              <span className="sr-only">Título</span>
+              <input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                onBlur={() => title.trim() && title !== t.title && save({ title })}
+                onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+                className="w-full rounded-lg border-0 bg-transparent p-0 text-[22px] font-semibold text-ink outline-none focus-visible:outline-2 focus-visible:outline-offset-4"
+              />
+            </label>
+            <p className="m-0 mt-1 truncate font-mono text-[13px] text-muted">
+              {SOURCES[t.source?.type] ?? 'Origen'} · {source} · {when(t.createdAt)}
+            </p>
+          </div>
+          <Segmented label="Vista" options={[['guion', 'Guion'], ['tiempos', 'Con tiempos']]} value={view} onChange={setView} />
+        </div>
+
+        <div className="flex flex-wrap gap-3">
+          <Stat label="DURACIÓN" value={mmss(t.duration)} />
+          <Stat label="PALABRAS" value={t.words} />
+          <Stat label="LECTURA" value={mmss(readingSec(t.words))} />
+          <Stat label="MULETILLAS" value={t.removedFillers} accent />
+          <Panel className="grid flex-[0_0_120px] place-items-center p-1">
+            <Giorno pose="listo" width={96} />
+          </Panel>
+        </div>
+
+        <Panel className="px-7 py-6">
+          {view === 'guion' ? (
+            <label>
+              <span className="sr-only">Guion (puedes editarlo)</span>
+              <textarea
+                ref={area}
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                onBlur={() => text !== t.text && save({ text })}
+                spellCheck
+                className="block w-full resize-none overflow-hidden border-0 bg-transparent p-0 text-[17px] leading-[1.65] text-ink outline-none"
+              />
+            </label>
+          ) : (
+            <ol className="m-0 flex list-none flex-col gap-3 p-0">
+              {(t.segments ?? []).map((s, i) => (
+                <li key={i} className="flex gap-4 text-base leading-relaxed">
+                  <span className="shrink-0 pt-0.5 font-mono text-[13px] text-muted">{mmss(s.start)}</span>
+                  <span>{s.text}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </Panel>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+          <div className="flex-[1_1_300px]">
+            <Hint>
+              {t.lang === 'en'
+                ? 'En inglés solo se quitan repeticiones y se arman los párrafos.'
+                : `Se quitaron ${plural(t.removedFillers, 'muletilla', 'muletillas')} y ${plural(t.removedRepeats, 'repetición', 'repeticiones')}. Puedes editar el texto aquí mismo.`}
+            </Hint>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <CategorySelect value={t.categoryId} onChange={(categoryId) => save({ categoryId })} />
+            <Button onClick={copy}><Icon name="copy" />Copiar</Button>
+            <Button variant="light" onClick={exportTxt}><Icon name="download" />Descargar .txt</Button>
+          </div>
+        </div>
+      </Card>
+
+      <div className="flex justify-center">
+        <a href="#/" className="flex items-center gap-2 text-[15px] text-muted no-underline hover:text-ink">
+          <Icon name="plus" size={14} strokeWidth={1.8} />
+          Transcribir otro Reel
+        </a>
+      </div>
+    </>
+  );
+}

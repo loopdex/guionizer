@@ -1,0 +1,79 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource/jetbrains-mono/400.css";
+@import "@fontsource/jetbrains-mono/500.css";
+
+@font-face {
+  font-family: "DSEG7";
+  src: url("../../assets/fonts/DSEG7Classic-Bold.woff2") format("woff2");
+  font-display: swap;
+}
+
+/* Un solo valor manda: --primary. Lo demás se calcula a partir de él. */
+:root {
+  --primary: #E5173F;
+  --on-primary: #fff;
+  --primary-tint: color-mix(in srgb, var(--primary) 15%, transparent);
+  --primary-soft: color-mix(in srgb, var(--primary) 8%, transparent);
+  --primary-glow: color-mix(in srgb, var(--primary) 35%, transparent);
+  color-scheme: dark;
+}
+
+@theme {
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-seg: "DSEG7", ui-monospace, monospace;
+  --color-bg: #0A0A0B;
+  --color-card: #151517;
+  --color-panel: #0E0E10;
+  --color-raised: #1E1E21;
+  --color-chip: #2A2A2E;
+  --color-ink: #F5F5F7;
+  --color-muted: #8E8E93;
+  --color-line: rgb(255 255 255 / 0.06);
+  --color-line-strong: rgb(255 255 255 / 0.12);
+  --color-ok: #30D158;
+  --color-warn: #FF9F0A;
+  --color-err: #FF453A;
+  --color-danger: #D92D20;
+  --color-cream: #F2EEDC;
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-primary-tint: var(--primary-tint);
+  --color-primary-soft: var(--primary-soft);
+  --radius-card: 28px;
+  --radius-panel: 20px;
+}
+
+@layer base {
+  body {
+    margin: 0;
+    background: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Grano sutil del fondo, como en la referencia */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.03;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  ::selection { background: var(--primary-glow); }
+}
+
+dialog::backdrop { background: rgb(10 10 11 / 0.8); backdrop-filter: blur(4px); }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes caret { 50% { opacity: 0; } }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

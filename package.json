@@ -28,6 +28,8 @@
   ],
   "scripts": {
     "start": "node bin/guionizer.js",
+    "build:ui": "npm --prefix ui install && npm --prefix ui run build",
+    "prepack": "npm run build:ui",
     "test": "node --test test/*.test.js"
   },
   "keywords": [

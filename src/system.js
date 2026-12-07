@@ -29,6 +29,16 @@ async function dirSize(dir) {
   return total;
 }
 
+/** Abre la ventana nativa de macOS para elegir carpeta. Devuelve null si el usuario cancela. */
+export async function chooseFolder() {
+  try {
+    const { stdout } = await run('osascript', ['-e', 'POSIX path of (choose folder with prompt "Carpeta para los guiones")'], { timeout: 5 * 60 * 1000 });
+    return stdout.trim().replace(/\/$/, '') || null;
+  } catch {
+    return null;
+  }
+}
+
 export async function storage() {
   const [models, bin, history, all] = await Promise.all([dirSize(MODELS), dirSize(BIN), dirSize(TRANSCRIPTS), dirSize(HOME)]);
   const count = (await fs.readdir(TRANSCRIPTS).catch(() => [])).filter((f) => f.endsWith('.json')).length;

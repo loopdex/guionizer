@@ -38,7 +38,8 @@ function tidy(text) {
 // «1.», «2.» al inicio de un punto de lista no terminan la frase
 const LIST_DOT = '\u2063';
 function splitSentences(text) {
-  const guarded = text.replace(/(^|[\s.])(\d{1,2})\.(?=\s)/g, `$1$2${LIST_DOT}`);
+  // Protege números de lista («1.») y decimales («1.5») para no cortar la frase ahí
+  const guarded = text.replace(/(^|[\s.])(\d{1,2})\.(?=\s)/g, `$1$2${LIST_DOT}`).replace(/(\d)\.(?=\d)/g, `$1${LIST_DOT}`);
   return (guarded.match(/[^.!?…]+(?:[.!?…]+|$)/g) ?? []).map((s) => s.replaceAll(LIST_DOT, '.').trim()).filter(Boolean);
 }
 

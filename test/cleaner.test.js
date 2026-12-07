@@ -62,3 +62,9 @@ test('los números de lista no cortan las frases', () => {
   const p = clean('Uno. Dos. 1. Tres cuatro. Cinco.');
   assert.equal(p.text, 'Uno. Dos. 1. Tres cuatro.\n\nCinco.');
 });
+
+test('no corta decimales', () => {
+  const { text } = clean('caminar le da como 1.5 de su peso, correr solo 2.5 pero hay que saltar');
+  assert.match(text, /1\.5 de su peso/);
+  assert.match(text, /2\.5 pero/);
+});

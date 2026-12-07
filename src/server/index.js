@@ -11,7 +11,7 @@ import { UI_DIST, TMP, DEFAULT_PORT } from '../paths.js';
 import * as store from '../store/index.js';
 import { Job, JobError, parseUrl } from '../pipeline/index.js';
 import { runDoctor } from '../doctor/index.js';
-import { openFolder, storage, uninstallPlan, uninstall } from '../system.js';
+import { openFolder, storage, uninstallPlan, uninstall, chooseFolder } from '../system.js';
 
 const MAX_UPLOAD = 2 * 1024 ** 3;
 const UPLOAD_EXT = /\.(mp4|mov|m4v|webm|mkv|mp3|m4a|aac|wav|ogg|opus|flac)$/i;
@@ -68,7 +68,10 @@ export async function createServer({ port, onUninstalled }) {
 
   // ---------- Interfaz: el token se inyecta en el HTML al servirlo
   const indexHtml = async () => {
-    const html = await fsp.readFile(path.join(UI_DIST, 'index.html'), 'utf8');
+    // Solo pasa en desarrollo: el paquete publicado trae ui/dist (prepack lo compila)
+    const html = await fsp.readFile(path.join(UI_DIST, 'index.html'), 'utf8').catch(() => {
+      throw new Error('Falta la interfaz compilada. Corre: npm run build:ui');
+    });
     return html.replace('%GUIONIZER_TOKEN%', token);
   };
   app.get('/', async (req, reply) => reply.type('text/html').header('cache-control', 'no-store').send(await indexHtml()));
@@ -132,6 +135,8 @@ export async function createServer({ port, onUninstalled }) {
     });
   });
 
+  app.get('/api/jobs/current', () => ({ id: current && !current.finished ? current.id : null }));
+
   app.delete('/api/jobs/:id', async (req, reply) => {
     const job = jobs.get(req.params.id);
     if (!job) return reply.code(404).send({ error: 'No existe' });
@@ -174,6 +179,10 @@ export async function createServer({ port, onUninstalled }) {
   app.get('/api/system', () => runDoctor({ install: false }));
   app.post('/api/system/repair', () => runDoctor({ install: true, deep: true, force: true }));
   app.get('/api/storage', () => storage());
+  app.post('/api/choose-folder', async () => {
+    const dir = await chooseFolder();
+    return dir ? store.updateConfig({ outputDir: dir }) : store.getConfig();
+  });
   app.post('/api/open-folder', async () => {
     await openFolder();
     return { ok: true };
