@@ -26,6 +26,8 @@ Revisa e instala lo que haga falta, crea la app **Guionizer** en Aplicaciones y 
 
 Para cerrarlo, usa **Ajustes › Cerrar Guionizer**. Si cierras todas sus pestañas, se apaga solo a los 5 minutos.
 
+Cuando sale una versión nueva, Guionizer te avisa arriba de la pantalla. Toca **Actualizar** y se instala solo; la pestaña se recarga cuando termina.
+
 ## Comandos
 
 | Comando | Qué hace |

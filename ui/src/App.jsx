@@ -9,6 +9,7 @@ import Historial from './screens/Historial.jsx';
 import Ajustes from './screens/Ajustes.jsx';
 import Estado from './screens/Estado.jsx';
 import Adios from './screens/Adios.jsx';
+import Actualizando from './screens/Actualizando.jsx';
 
 const AppContext = createContext(null);
 export const useApp = () => useContext(AppContext);
@@ -117,7 +118,7 @@ export default function App() {
 
   // Si Guionizer se cierra (botón, Ctrl+C o se apagó solo), la pestaña lo dice en vez de fallar
   const [link, setLink] = useState(0);
-  const away = page === 'adios' || page === 'cerrado';
+  const away = page === 'adios' || page === 'cerrado' || page === 'actualizando';
   useEffect(() => {
     if (away) return;
     const es = api.presence();
@@ -134,11 +135,18 @@ export default function App() {
     return () => es.close();
   }, [away, link]);
 
+  const [update, setUpdate] = useState(null);
+  useEffect(() => {
+    api.get('/api/update').then(setUpdate, () => {});
+  }, []);
+  const startUpdate = () => api.post('/api/update').then(() => go('actualizando'), (e) => notify(e.message, true));
+
   const problems = tools ? tools.filter((t) => t.status === 'error' || t.status === 'missing').length : null;
   const ctx = { config, updateConfig, setConfig, categories, refreshCategories, tools, setTools, refreshTools, notify };
 
   if (page === 'adios') return <Adios />;
   if (page === 'cerrado') return <Adios closed />;
+  if (page === 'actualizando') return <Actualizando />;
 
   const screens = {
     '': <Inicio />,
@@ -154,6 +162,17 @@ export default function App() {
       <div className="min-h-screen px-6 pb-12 pt-6">
         <div className="mx-auto flex max-w-[1080px] flex-col gap-8">
           <Header page={page} problems={problems} />
+          {update?.available && page !== 'procesando' && (
+            <div role="status" className="flex flex-wrap items-center gap-3 rounded-[20px] border border-primary-tint bg-primary-soft py-2.5 pl-5 pr-2.5">
+              <span className="flex-1 text-[15px]">
+                Hay una versión nueva de Guionizer: <b className="font-mono font-medium">{update.latest}</b>
+                <span className="text-muted"> (tienes {update.current})</span>
+              </span>
+              <button type="button" onClick={startUpdate} className="h-10 cursor-pointer rounded-full bg-primary px-5 text-sm font-semibold text-on-primary hover:brightness-110">
+                Actualizar
+              </button>
+            </div>
+          )}
           <main className="flex flex-col gap-8">{screens[page] ?? screens['']}</main>
         </div>
       </div>

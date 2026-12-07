@@ -10,7 +10,7 @@ import fastifyStatic from '@fastify/static';
 import { UI_DIST, TMP, DEFAULT_PORT } from '../paths.js';
 import * as store from '../store/index.js';
 import { Job, JobError, parseUrl } from '../pipeline/index.js';
-import { runDoctor } from '../doctor/index.js';
+import { runDoctor, checkUpdate } from '../doctor/index.js';
 import { openFolder, storage, uninstallPlan, uninstall, chooseFolder } from '../system.js';
 
 const MAX_UPLOAD = 2 * 1024 ** 3;
@@ -34,10 +34,10 @@ function safeEqual(a, b) {
 }
 
 /**
- * @param {{port: number, onUninstalled?: () => void, onShutdown?: () => void, idleMs?: number}} opts
+ * @param {{port: number, onUninstalled?: () => void, onShutdown?: () => void, onUpdate?: (version: string) => void, idleMs?: number}} opts
  * idleMs: se apaga solo tras ese tiempo sin pestañas abiertas ni transcripciones (modo app)
  */
-export async function createServer({ port, onUninstalled, onShutdown, idleMs }) {
+export async function createServer({ port, onUninstalled, onShutdown, onUpdate, idleMs }) {
   const token = randomBytes(24).toString('hex');
   const hosts = new Set([`127.0.0.1:${port}`, `localhost:${port}`]);
   const origins = new Set([...hosts].map((h) => `http://${h}`));
@@ -214,6 +214,16 @@ export async function createServer({ port, onUninstalled, onShutdown, idleMs }) 
       clearInterval(ping);
       if (--tabs === 0) emptySince = Date.now();
     });
+  });
+
+  // ---------- Versión nueva: se instala sola y la pestaña se recarga
+  app.get('/api/update', () => checkUpdate());
+  app.post('/api/update', async (req, reply) => {
+    const u = await checkUpdate(true);
+    if (!u.available) throw new store.InputError('Ya tienes la última versión');
+    current?.cancel();
+    reply.raw.once('finish', () => onUpdate?.(u.latest));
+    return { ok: true, version: u.latest };
   });
 
   app.post('/api/shutdown', async (req, reply) => {

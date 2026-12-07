@@ -1,4 +1,6 @@
 import fs from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import readline from 'node:readline/promises';
 import { spawn } from 'node:child_process';
 import { HOME, PKG_ROOT } from './paths.js';
@@ -89,6 +91,18 @@ async function start({ app = false } = {}) {
       shutdown();
     },
     onShutdown: () => shutdown(),
+    onUpdate: (latest) => {
+      // La versión nueva arranca cuando esta ya se apagó; la pestaña abierta se recarga sola
+      const npx = path.join(path.dirname(process.execPath), 'npx');
+      const log = path.join(HOME, 'guionizer.log');
+      spawn('/bin/sh', ['-c', 'sleep 2; exec "$0" --yes "guionizer@$1" --app > "$2" 2>&1', existsSync(npx) ? npx : 'npx', latest, log], {
+        detached: true,
+        stdio: 'ignore',
+        env: { ...process.env, GUIONIZER_NO_OPEN: '1' },
+      }).unref();
+      console.log(`\n Actualizando a Guionizer ${latest}…`);
+      shutdown();
+    },
     idleMs: app ? Number(process.env.GUIONIZER_IDLE_MS) || 5 * 60_000 : 0,
   });
   await fs.mkdir(HOME, { recursive: true });

@@ -161,9 +161,33 @@ async function checkModel({ install, deep, onProgress }) {
   return { ...base, version: '466 MB', status: 'ok', note: 'Huella SHA-256 verificada' };
 }
 
+const REGISTRY = process.env.GUIONIZER_REGISTRY || 'https://registry.npmjs.org';
+export const newer = (a, b) => {
+  const [x, y] = [a, b].map((v) => v.split('-')[0].split('.').map(Number));
+  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i];
+  return false;
+};
+
+/** ¿Hay una versión nueva de Guionizer en npm? Se consulta como mucho una vez al día */
+export async function checkUpdate(force = false) {
+  const { version: current } = JSON.parse(await fs.readFile(new URL('package.json', `file://${PKG_ROOT}/`), 'utf8'));
+  const cache = await readCache();
+  let latest = cache.selfLatest ?? null;
+  if (force || !cache.selfCheckedAt || Date.now() - cache.selfCheckedAt >= DAY) {
+    try {
+      const res = await fetch(`${REGISTRY}/guionizer/latest`, { signal: AbortSignal.timeout(5000) });
+      latest = res.ok ? (await res.json()).version : null;
+      await writeCache({ selfLatest: latest, selfCheckedAt: Date.now() });
+    } catch {} // sin internet: lo que diga la caché
+  }
+  return { current, latest, available: Boolean(latest && newer(latest, current)) };
+}
+
 async function checkSelf() {
-  const pkg = JSON.parse(await fs.readFile(new URL('package.json', `file://${PKG_ROOT}/`), 'utf8'));
-  return { id: 'guionizer', name: 'Guionizer', version: pkg.version, status: 'ok', note: '' };
+  const u = await checkUpdate();
+  return u.available
+    ? { id: 'guionizer', name: 'Guionizer', version: u.current, status: 'warn', note: `Hay una versión nueva: ${u.latest}` }
+    : { id: 'guionizer', name: 'Guionizer', version: u.current, status: 'ok', note: 'Al día' };
 }
 
 /**
