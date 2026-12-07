@@ -40,7 +40,7 @@ def esc(s):
 
 
 def font_face(name, text):
-    font = TTFont(FONT_FILES[name])
+    font = TTFont(FONT_FILES[name], recalcTimestamp=False)  # sin fecha: mismo resultado cada vez
     opts = subset.Options()
     opts.flavor = 'woff2'
     opts.layout_features = ['*']
@@ -332,7 +332,8 @@ def credits(theme):
     b = Banner('credits', 1200, 300, theme, 'Gracias por usar Guionizer. Hecho por Loopdex. Licencia MIT, gratis para siempre.')
     c = b.c
     # Hojas de guion que flotan hacia arriba
-    papers = [(70, '[ GANCHO ]', 0), (1010, '[ CTA ]', 1.6), (1090, '[ CIERRE ]', 3.2), (880, '[ DESARROLLO ]', 4.8)]
+    # Solo por los costados: nunca cruzan el texto
+    papers = [(40, '[ GANCHO ]', 0), (1030, '[ DESARROLLO ]', 1.6), (24, '[ CIERRE ]', 3.2), (1070, '[ CTA ]', 4.8)]
     for i, (x, label, delay) in enumerate(papers):
         w = len(label) * 8.6 + 24
         b.add(f'<g class="fl" style="animation-delay:{delay}s"><rect x="{x}" y="250" width="{w}" height="30" rx="8" fill="{c["card"]}" stroke="{c["line"]}"/>'
