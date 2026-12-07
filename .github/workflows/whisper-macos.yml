@@ -1,0 +1,33 @@
+# Compila whisper-cli para Mac con chip M y lo publica como release del repositorio.
+# Se corre a mano: Actions › whisper-macos › Run workflow, con la versión de whisper.cpp.
+name: whisper-macos
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Versión de whisper.cpp (por ejemplo 1.9.6)
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Descargar whisper.cpp
+        run: git clone --depth 1 --branch "v${{ inputs.version }}" https://github.com/ggml-org/whisper.cpp.git whisper.cpp
+      - name: Compilar
+        run: scripts/build-whisper-macos.sh whisper.cpp whisper-cli-macos-arm64
+      - name: Huella
+        run: shasum -a 256 whisper-cli-macos-arm64 | tee whisper-cli-macos-arm64.sha256
+      - name: Publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "whisper-v${{ inputs.version }}" \
+            whisper-cli-macos-arm64 whisper-cli-macos-arm64.sha256 \
+            --title "whisper.cpp ${{ inputs.version }} para macOS arm64" \
+            --notes "Binario de whisper-cli compilado con scripts/build-whisper-macos.sh. Copia la huella a WHISPER.sha256 en src/paths.js."

@@ -1,0 +1,8 @@
+node_modules/
+.DS_Store
+*.log
+/ui/node_modules/
+
+# Material interno o de terceros: no se publica
+/referencias/
+/Guionizer - Plan de producto.md
