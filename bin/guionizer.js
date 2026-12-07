@@ -10,4 +10,7 @@ if (process.platform !== 'darwin' || process.arch !== 'arm64') {
   process.exit(1);
 }
 const { main } = await import('../src/cli.js');
-await main(process.argv.slice(2));
+await main(process.argv.slice(2)).catch((e) => {
+  console.error(`\n  ${e.message}\n`);
+  process.exit(1);
+});

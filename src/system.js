@@ -1,6 +1,7 @@
 // Acciones sobre la computadora: abrir la carpeta, medir lo que ocupa y desinstalar.
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import os from 'node:os';
 import { spawn, execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { HOME, MODELS, BIN, TRANSCRIPTS, PKG_ROOT } from './paths.js';
@@ -67,8 +68,15 @@ export async function uninstallPlan() {
  * Borra ~/.guionizer completo y el programa. Node.js no se toca.
  * Se llama después de responder al navegador; al final el proceso se apaga.
  */
+/** Borra la carpeta de datos. Se niega si GUIONIZER_HOME apunta a tu carpeta personal o a una que la contiene. */
+export async function removeHome(home = HOME) {
+  const rel = path.relative(path.resolve(home), os.homedir());
+  if (!rel || !rel.startsWith('..')) throw new Error(`No se borra ${home}: contiene tu carpeta personal.`);
+  await fs.rm(home, { recursive: true, force: true });
+}
+
 export async function uninstall() {
-  await fs.rm(HOME, { recursive: true, force: true });
+  await removeHome();
   const inst = await installKind();
   if (inst.kind === 'npx') {
     await fs.rm(inst.dir, { recursive: true, force: true });

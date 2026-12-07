@@ -4,7 +4,7 @@ import { spawn } from 'node:child_process';
 import { HOME, PKG_ROOT } from './paths.js';
 import { runDoctor } from './doctor/index.js';
 import { createServer, findPort } from './server/index.js';
-import { uninstall, uninstallPlan } from './system.js';
+import { removeHome, uninstall, uninstallPlan } from './system.js';
 
 const tty = process.stdout.isTTY;
 const c = (code) => (s) => (tty ? `\x1b[${code}m${s}\x1b[0m` : s);
@@ -89,7 +89,7 @@ async function doctor() {
 async function reset() {
   console.log(`\n Esto borra ${bold(HOME)}: herramientas, modelo, ajustes, categorías e historial.`);
   if (!(await confirm(` Escribe ${bold('ELIMINAR')} para confirmar: `, 'ELIMINAR'))) return console.log(' Cancelado.\n');
-  await fs.rm(HOME, { recursive: true, force: true });
+  await removeHome();
   console.log(` ${green('Listo.')} La próxima vez que abras Guionizer empieza de cero.\n`);
 }
 
@@ -97,7 +97,7 @@ async function uninstallCmd() {
   const plan = await uninstallPlan();
   console.log(`\n Se va a borrar:`);
   console.log(`  ${HOME}  ${gray(`(${mb(plan.total)}, ${plan.transcripts} transcripciones)`)}`);
-  console.log(`  El programa Guionizer  ${gray(`(instalado con ${plan.install})`)}`);
+  console.log(`  El programa Guionizer  ${gray({ npx: '(caché de npx)', global: '(npm global)', dev: '(modo desarrollo: el código no se borra)' }[plan.install])}`);
   console.log(gray('  Node.js no se toca.'));
   if (!(await confirm(`\n Escribe ${bold('ELIMINAR')} para confirmar: `, 'ELIMINAR'))) return console.log(' Cancelado.\n');
   const kind = await uninstall();
