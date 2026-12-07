@@ -57,7 +57,7 @@ export function CategoryDialog({ open, onClose, category, onSaved }) {
                 aria-pressed={color === hex}
                 onClick={() => setColor(hex)}
                 className="size-8 cursor-pointer rounded-full"
-                style={{ background: hex, boxShadow: color === hex ? '0 0 0 2px #151517, 0 0 0 4px #F5F5F7' : 'none' }}
+                style={{ background: hex, boxShadow: color === hex ? '0 0 0 2px var(--color-card), 0 0 0 4px var(--color-ink)' : 'none' }}
               />
             ))}
           </div>
@@ -105,7 +105,7 @@ function Checkbox({ checked, onChange, label }) {
   return (
     <label className="flex cursor-pointer items-center">
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} aria-label={label} className="peer sr-only" />
-      <span className={`grid size-[22px] place-items-center rounded-[7px] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary ${checked ? 'bg-primary text-on-primary' : 'border-2 border-[#3A3A40]'}`}>
+      <span className={`grid size-[22px] place-items-center rounded-[7px] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary ${checked ? 'bg-primary text-on-primary' : 'border-2 border-line-strong'}`}>
         {checked && <Icon name="check" size={14} strokeWidth={2} />}
       </span>
     </label>
@@ -210,14 +210,14 @@ export default function Historial() {
         <Giorno pose="vacio" width={220} />
         <h1 className="m-0 text-2xl font-semibold">Aún no hay transcripciones</h1>
         <p className="m-0 max-w-md text-base text-muted">Cuando transcribas tu primer Reel, aparecerá aquí para que lo busques y lo ordenes por categorías.</p>
-        <a href="#/" className="inline-flex h-11 items-center rounded-full bg-[#F2F2F2] px-5 text-[15px] font-semibold text-bg no-underline">Transcribir un Reel</a>
+        <a href="#/" className="inline-flex h-11 items-center rounded-full bg-inverse px-5 text-[15px] font-semibold text-on-inverse no-underline">Transcribir un Reel</a>
       </Card>
     );
   }
 
   const counts = Object.fromEntries(categories.map((c) => [c.id, items.filter((t) => t.categoryId === c.id).length]));
   const noneCount = items.filter((t) => !t.categoryId || !catById[t.categoryId]).length;
-  const chip = (active) => `inline-flex h-10 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors ${active ? 'bg-chip text-ink' : 'border border-white/[0.08] text-ink hover:bg-raised'}`;
+  const chip = (active) => `inline-flex h-10 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors ${active ? 'bg-chip text-ink' : 'border border-line text-ink hover:bg-raised'}`;
 
   return (
     <>
@@ -226,7 +226,7 @@ export default function Historial() {
           Historial <Bracket value={items.length} className="align-middle !text-[15px]" />
         </h1>
         <span className="flex-1" />
-        <label className="flex h-11 flex-[0_1_320px] items-center gap-2.5 rounded-full border border-white/[0.08] bg-card px-4 text-muted focus-within:border-primary">
+        <label className="flex h-11 flex-[0_1_320px] items-center gap-2.5 rounded-full border border-line bg-card px-4 text-muted focus-within:border-primary">
           <Icon name="search" />
           <span className="sr-only">Buscar en el historial</span>
           <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar en el historial" className="min-w-0 flex-1 border-0 bg-transparent text-[15px] text-ink outline-none" />
@@ -253,7 +253,7 @@ export default function Historial() {
             Sin categoría <span className="text-muted">{noneCount}</span>
           </button>
         )}
-        <button type="button" onClick={() => setEditing('new')} className="inline-flex h-10 cursor-pointer items-center rounded-full border border-dashed border-white/20 px-4 text-sm font-medium text-muted hover:text-ink">
+        <button type="button" onClick={() => setEditing('new')} className="inline-flex h-10 cursor-pointer items-center rounded-full border border-dashed border-line-strong px-4 text-sm font-medium text-muted hover:text-ink">
           + Nueva categoría
         </button>
       </div>
@@ -293,7 +293,7 @@ export default function Historial() {
                     <button role="menuitem" type="button" className="cursor-pointer rounded-xl px-3 py-2.5 text-left text-sm hover:bg-chip" onClick={() => { setMenu(null); setEditing(g.category); }}>
                       Renombrar o cambiar color
                     </button>
-                    <button role="menuitem" type="button" className="cursor-pointer rounded-xl px-3 py-2.5 text-left text-sm text-[#FF6961] hover:bg-chip" onClick={() => { setMenu(null); setConfirm({ category: g.category }); }}>
+                    <button role="menuitem" type="button" className="cursor-pointer rounded-xl px-3 py-2.5 text-left text-sm text-err hover:bg-chip" onClick={() => { setMenu(null); setConfirm({ category: g.category }); }}>
                       Borrar categoría
                     </button>
                   </div>
@@ -304,12 +304,12 @@ export default function Historial() {
           {g.items.map((t) => {
             const on = selected.has(t.id);
             return (
-              <div key={t.id} className={`flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl px-3.5 py-3 transition-colors ${on ? 'bg-primary-soft' : 'hover:bg-white/[0.02]'}`}>
+              <div key={t.id} className={`flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl px-3.5 py-3 transition-colors ${on ? 'bg-primary-soft' : 'hover:bg-line'}`}>
                 <Checkbox checked={on} onChange={(v) => toggle(t.id, v)} label={`Seleccionar ${t.title}`} />
                 <a href={`#/resultado/${t.id}`} className="min-w-0 flex-[1_1_260px] truncate text-[15px] font-medium text-ink no-underline hover:underline">{t.title}</a>
                 <span className="w-24 font-mono text-xs text-muted">{SOURCES[t.source?.type] ?? ''}</span>
                 <Bracket value={mmss(t.duration)} />
-                <span className="w-[70px] text-right text-[13px] text-muted">{when(t.createdAt)}</span>
+                <span className="w-[84px] whitespace-nowrap text-right text-[13px] text-muted">{when(t.createdAt)}</span>
                 <IconButton label={`Borrar ${t.title}`} onClick={() => askDelete([t.id])}><Icon name="trash" /></IconButton>
               </div>
             );

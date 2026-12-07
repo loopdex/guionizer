@@ -17,3 +17,9 @@ test('sobre colores claros el texto va en negro', () => {
   assert.equal(onColor('#FFB020'), '#0A0A0B');
   assert.equal(onColor('#22C55E'), '#0A0A0B');
 });
+
+test('en modo claro oscurece los colores que no se leen sobre blanco', () => {
+  const c = legiblePrimary('#FFB020', 'light');
+  assert.ok(contrast(c, '#FFFFFF') >= 3, `${c} debe leerse sobre blanco`);
+  assert.equal(legiblePrimary('#E5173F', 'light'), '#E5173F', 'el rojo ya se lee y no cambia');
+});

@@ -43,10 +43,10 @@ function ColorPicker({ value, onChange }) {
           aria-pressed={value.toUpperCase() === c}
           onClick={() => onChange(c)}
           className="size-8 cursor-pointer rounded-full"
-          style={{ background: c, boxShadow: value.toUpperCase() === c ? '0 0 0 2px #151517, 0 0 0 4px #F5F5F7' : 'none' }}
+          style={{ background: c, boxShadow: value.toUpperCase() === c ? '0 0 0 2px var(--color-card), 0 0 0 4px var(--color-ink)' : 'none' }}
         />
       ))}
-      <label className="ml-1.5 flex h-10 items-center gap-2 rounded-full border border-white/[0.08] bg-panel pl-2 pr-3.5 focus-within:border-primary">
+      <label className="ml-1.5 flex h-10 items-center gap-2 rounded-full border border-line bg-panel pl-2 pr-3.5 focus-within:border-primary">
         <span className="size-6 rounded-full" style={{ background: /^#[0-9a-f]{6}$/i.test(hex) ? hex : value }} />
         <span className="sr-only">Código hex</span>
         <input
@@ -173,7 +173,15 @@ export default function Ajustes() {
       <h1 className="m-0 text-[32px] font-bold tracking-tight">Ajustes</h1>
 
       <Section title="Apariencia">
-        <Row label="Color primario" hint="Cambia botones, progreso y las orejas de Giorno." last>
+        <Row label="Tema" hint="Automático sigue el modo claro u oscuro de tu Mac.">
+          <Segmented
+            label="Tema"
+            options={[['dark', 'Oscuro'], ['light', 'Claro'], ['system', 'Automático']]}
+            value={config.theme}
+            onChange={(theme) => set({ theme })}
+          />
+        </Row>
+        <Row label="Color primario" hint="Cambia botones, progreso y las orejas de Giorno. Si se lee mal sobre el fondo, se ajusta solo." last>
           <ColorPicker value={config.color} onChange={(color) => set({ color })} />
         </Row>
       </Section>
@@ -303,7 +311,7 @@ export default function Ajustes() {
                 <span className="text-muted">{b}</span>
               </li>
             ))}
-            <li className="flex justify-between border-t border-white/[0.08] pb-1.5 pt-2.5">
+            <li className="flex justify-between border-t border-line pb-1.5 pt-2.5">
               <span>Total</span>
               <span>{size(plan.total)}</span>
             </li>

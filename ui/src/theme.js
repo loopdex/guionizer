@@ -1,5 +1,5 @@
-// Color primario: legibilidad garantizada (WCAG) sobre el fondo casi negro.
-const BG = '#0A0A0B';
+// Color primario: legibilidad garantizada (WCAG) sobre el fondo, oscuro o claro.
+const BG = { dark: '#0A0A0B', light: '#FFFFFF' };
 
 function rgb(hex) {
   const n = parseInt(hex.slice(1), 16);
@@ -23,22 +23,30 @@ export function contrast(a, b) {
   return (x + 0.05) / (y + 0.05);
 }
 
-/** Si el color se pierde en el fondo negro (contraste < 3), lo aclara mezclándolo con blanco. */
-export function legiblePrimary(color) {
+/** Si el color se pierde en el fondo (contraste < 3), lo aclara (modo oscuro) u oscurece (modo claro). */
+export function legiblePrimary(color, mode = 'dark') {
   let c = color.toUpperCase();
-  for (let i = 0; i < 20 && contrast(c, BG) < 3; i++) {
-    c = hex(rgb(c).map((v) => v + (255 - v) * 0.1));
+  for (let i = 0; i < 20 && contrast(c, BG[mode]) < 3; i++) {
+    c = hex(rgb(c).map((v) => (mode === 'dark' ? v + (255 - v) * 0.1 : v * 0.9)));
   }
   return c;
 }
+
+// «system» sigue al Mac: se recalcula si cambia mientras la pestaña está abierta
+const dark = globalThis.matchMedia?.('(prefers-color-scheme: dark)');
+let current = null;
+dark?.addEventListener('change', () => current && applyTheme(...current));
 
 /** Texto blanco o negro sobre el color, el que tenga más contraste. */
 export function onColor(color) {
   return contrast(color, '#FFFFFF') >= contrast(color, '#000000') ? '#FFFFFF' : '#0A0A0B';
 }
 
-export function applyTheme(color) {
-  const primary = legiblePrimary(color);
+export function applyTheme(color, theme = 'dark') {
+  current = [color, theme];
+  const mode = theme === 'system' ? (dark?.matches === false ? 'light' : 'dark') : theme;
+  document.documentElement.dataset.theme = mode;
+  const primary = legiblePrimary(color, mode);
   const root = document.documentElement.style;
   root.setProperty('--primary', primary);
   root.setProperty('--on-primary', onColor(primary));

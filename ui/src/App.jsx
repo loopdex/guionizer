@@ -59,7 +59,7 @@ function Header({ page, problems }) {
       </nav>
       <a
         href="#/estado"
-        className={`flex items-center gap-2 rounded-full px-3.5 py-2 text-[13px] font-medium no-underline ${problems === null ? 'bg-white/[0.06] text-muted' : problems ? 'bg-err/15 text-err' : 'bg-ok/15 text-ok'}`}
+        className={`flex items-center gap-2 rounded-full px-3.5 py-2 text-[13px] font-medium no-underline ${problems === null ? 'bg-line text-muted' : problems ? 'bg-err/15 text-err' : 'bg-ok/15 text-ok'}`}
       >
         <span className={`size-2 rounded-full ${problems === null ? 'bg-muted' : problems ? 'bg-err' : 'bg-ok'}`} />
         {problems === null ? 'Revisando…' : problems ? `${problems} ${problems === 1 ? 'problema' : 'problemas'}` : 'Todo listo'}
@@ -72,7 +72,7 @@ function Toast({ toast }) {
   if (!toast) return null;
   return (
     <div role="status" className="fixed inset-x-0 bottom-6 z-50 flex justify-center px-4">
-      <div className={`flex max-w-xl items-center gap-3 rounded-full border px-5 py-3 text-sm shadow-[0_20px_60px_rgba(0,0,0,0.5)] [animation:rise_.2s_ease-out] ${toast.error ? 'border-err/30 bg-[#2A1214] text-[#FF8A80]' : 'border-line-strong bg-raised text-ink'}`}>
+      <div className={`flex max-w-xl items-center gap-3 rounded-full border px-5 py-3 text-sm shadow-[0_20px_60px_rgba(0,0,0,0.5)] [animation:rise_.2s_ease-out] ${toast.error ? 'border-err/30 bg-toast-err text-err' : 'border-line-strong bg-raised text-ink'}`}>
         {toast.text}
       </div>
     </div>
@@ -102,7 +102,7 @@ export default function App() {
   useEffect(() => {
     api.get('/api/config').then((c) => {
       setConfig(c);
-      applyTheme(c.color);
+      applyTheme(c.color, c.theme);
     });
     refreshCategories();
     refreshTools();
@@ -111,7 +111,7 @@ export default function App() {
   const updateConfig = async (patch) => {
     const c = await api.patch('/api/config', patch);
     setConfig(c);
-    applyTheme(c.color);
+    applyTheme(c.color, c.theme);
     return c;
   };
 

@@ -6,7 +6,7 @@ import { Button, Badge, Hint, Icon } from '../components/ui.jsx';
 const LABEL = { ok: 'OK', warn: 'Aviso', missing: 'Falta', error: 'Error' };
 const TONE = { ok: 'ok', warn: 'warn', missing: 'err', error: 'err' };
 
-function Stat({ label, value, color = '#F5F5F7' }) {
+function Stat({ label, value, color = 'var(--color-ink)' }) {
   return (
     <span className="whitespace-pre font-mono text-[15px] text-muted">
       [  {label}: <b className="font-medium" style={{ color }}>{value}</b>  ]
@@ -43,12 +43,12 @@ export default function Estado() {
   const bad = count(['error', 'missing']);
 
   return (
-    <section aria-label="Estado del sistema" className="flex flex-col gap-7 rounded-lg border border-white/[0.08] bg-[#050506] p-7">
+    <section aria-label="Estado del sistema" className="flex flex-col gap-7 rounded-lg border border-line bg-panel p-7">
       <div aria-hidden="true" className="flex items-center justify-between font-mono text-lg text-muted">
         <span>[</span>
         <span className="flex gap-1.5 overflow-hidden">
           {Array.from({ length: 28 }, (_, i) => (
-            <span key={i} className="size-3.5 shrink-0" style={{ background: i % 4 ? '#2A2A2E' : '#3A3A40', opacity: i % 3 ? 1 : 0.4 }} />
+            <span key={i} className="size-3.5 shrink-0" style={{ background: i % 4 ? 'var(--color-track)' : 'var(--color-line-strong)', opacity: i % 3 ? 1 : 0.4 }} />
           ))}
         </span>
         <span>]</span>
@@ -63,13 +63,13 @@ export default function Estado() {
         <div className="flex flex-col items-end gap-2.5">
           <Stat label="Herramientas" value={list.length || '…'} />
           <Stat label="OK" value={count(['ok'])} />
-          <Stat label="Avisos" value={count(['warn'])} color="#FF9F0A" />
-          <Stat label="Errores" value={bad} color="#FF453A" />
+          <Stat label="Avisos" value={count(['warn'])} color="var(--color-warn)" />
+          <Stat label="Errores" value={bad} color="var(--color-err)" />
         </div>
       </div>
 
-      <div className="rounded border border-white/[0.08]">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] px-5 py-4">
+      <div className="rounded border border-line">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
           <h2 className="m-0 font-mono text-lg font-medium">HERRAMIENTAS</h2>
           <span className="font-mono text-[13px] text-muted">
             guionizer doctor · {checkedAt.toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' })}
@@ -81,7 +81,7 @@ export default function Estado() {
             const broken = t.status === 'error' || t.status === 'missing';
             return (
               <div key={t.id} className={`flex flex-wrap items-center gap-x-5 gap-y-2 rounded-[14px] px-4 py-3.5 ${broken ? 'bg-err/[0.08]' : ''}`}>
-                <span className={`w-36 text-base font-medium ${broken ? 'text-[#FF6961]' : ''}`}>{t.name}</span>
+                <span className={`w-36 text-base font-medium ${broken ? 'text-err' : ''}`}>{t.name}</span>
                 <span className="w-28 font-mono text-sm">{t.version ?? '—'}</span>
                 <span className="min-w-0 flex-[1_1_200px] text-sm text-muted">{t.note}</span>
                 {broken && (

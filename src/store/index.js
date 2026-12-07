@@ -14,6 +14,7 @@ const BROWSERS = ['chrome', 'safari', 'firefox', 'brave', 'edge', 'none'];
 const FORMATS = ['guion', 'parrafos', 'corrido'];
 export const DEFAULT_CONFIG = {
   color: '#E5173F',
+  theme: 'dark',
   browser: 'chrome',
   ownYtDlp: true,
   cleaning: { fillers: true, repeats: true, format: 'guion', fillerWords: DEFAULT_FILLERS },
@@ -57,6 +58,10 @@ export async function updateConfig(patch) {
   if ('color' in patch) {
     if (!HEX_RE.test(patch.color)) throw new InputError('Color inválido');
     next.color = patch.color.toUpperCase();
+  }
+  if ('theme' in patch) {
+    if (!['dark', 'light', 'system'].includes(patch.theme)) throw new InputError('Tema inválido');
+    next.theme = patch.theme;
   }
   if ('browser' in patch) {
     if (!BROWSERS.includes(patch.browser)) throw new InputError('Navegador inválido');

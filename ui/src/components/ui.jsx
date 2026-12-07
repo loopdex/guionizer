@@ -7,9 +7,9 @@ export function Button({ variant = 'dark', className = '', ...props }) {
   const styles = {
     dark: 'border border-line-strong bg-raised text-ink hover:bg-chip',
     ghost: 'border border-line-strong bg-transparent text-ink hover:bg-raised',
-    light: 'bg-[#F2F2F2] font-semibold text-bg hover:bg-white',
+    light: 'bg-inverse font-semibold text-on-inverse hover:opacity-90',
     danger: 'bg-danger font-semibold text-white hover:brightness-110',
-    dangerText: 'border border-line-strong bg-raised text-[#FF6961] hover:bg-chip',
+    dangerText: 'border border-line-strong bg-raised text-err hover:bg-chip',
   };
   return <button type="button" className={`${PILL} ${styles[variant]} ${className}`} {...props} />;
 }
@@ -56,13 +56,13 @@ export function Toggle({ label, checked, onChange }) {
       onClick={() => onChange(!checked)}
       className={`flex h-[30px] w-[52px] shrink-0 cursor-pointer rounded-full p-[3px] transition-colors ${checked ? 'justify-end bg-primary' : 'justify-start bg-chip'}`}
     >
-      <span className="size-6 rounded-full bg-white" />
+      <span className="size-6 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.25)]" />
     </button>
   );
 }
 
 const BADGE = {
-  ok: 'bg-white/[0.06] text-ink',
+  ok: 'bg-line text-ink',
   okGreen: 'bg-ok/15 text-ok',
   warn: 'bg-warn/15 text-warn',
   err: 'bg-err/15 text-err',
@@ -88,7 +88,7 @@ export function Blocks({ value, total = 10, color = 'var(--primary)' }) {
   return (
     <span aria-hidden="true" className="flex gap-[3px]">
       {Array.from({ length: total }, (_, i) => (
-        <span key={i} className="h-4 w-1.5 rounded-[2px]" style={{ background: i < on ? color : '#2A2A2E' }} />
+        <span key={i} className="h-4 w-1.5 rounded-[2px]" style={{ background: i < on ? color : 'var(--color-track)' }} />
       ))}
     </span>
   );
@@ -166,7 +166,7 @@ export function Dialog({ open, onClose, labelledBy, children, width = 520 }) {
 }
 
 export function HeaderIcon({ tone = 'primary', children }) {
-  const c = tone === 'ok' ? '#30D158' : tone === 'err' ? '#FF453A' : 'var(--primary)';
+  const c = tone === 'ok' ? 'var(--color-ok)' : tone === 'err' ? 'var(--color-err)' : 'var(--primary)';
   return (
     <div className="grid size-[52px] shrink-0 place-items-center rounded-2xl border-2" style={{ borderColor: c, color: c, boxShadow: `0 0 20px color-mix(in srgb, ${c} 35%, transparent)` }}>
       {children}

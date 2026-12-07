@@ -37,12 +37,37 @@
   --color-err: #FF453A;
   --color-danger: #D92D20;
   --color-cream: #F2EEDC;
+  --color-inverse: #F2F2F2;
+  --color-on-inverse: #0A0A0B;
+  --color-track: #2A2A2E;
+  --color-toast-err: #2A1214;
   --color-primary: var(--primary);
   --color-on-primary: var(--on-primary);
   --color-primary-tint: var(--primary-tint);
   --color-primary-soft: var(--primary-soft);
   --radius-card: 28px;
   --radius-panel: 20px;
+}
+
+/* Modo claro: solo cambian los valores; los componentes usan los mismos nombres */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --color-bg: #F4F4F6;
+  --color-card: #FFFFFF;
+  --color-panel: #F4F4F6;
+  --color-raised: #ECECEF;
+  --color-chip: #E4E4E8;
+  --color-ink: #111113;
+  --color-muted: #6B6B72;
+  --color-line: rgb(0 0 0 / 0.07);
+  --color-line-strong: rgb(0 0 0 / 0.14);
+  --color-ok: #1E9E47;
+  --color-warn: #B86200;
+  --color-err: #D92D20;
+  --color-inverse: #111113;
+  --color-on-inverse: #FFFFFF;
+  --color-track: #E4E4E8;
+  --color-toast-err: #FDECEA;
 }
 
 @layer base {

@@ -9,7 +9,7 @@ const ACCEPT = '.mp4,.mov,.m4v,.webm,.mkv,.mp3,.m4a,.aac,.wav,.ogg,.opus,.flac';
 const ACCEPT_RE = /\.(mp4|mov|m4v|webm|mkv|mp3|m4a|aac|wav|ogg|opus|flac)$/i;
 
 export function CategoryBadge({ category }) {
-  if (!category) return <span className="rounded-full bg-white/[0.06] px-2.5 py-1 text-xs font-medium text-muted">Sin categoría</span>;
+  if (!category) return <span className="rounded-full bg-line px-2.5 py-1 text-xs font-medium text-muted">Sin categoría</span>;
   return (
     <span
       className="rounded-full px-2.5 py-1 text-xs font-medium"
@@ -91,7 +91,7 @@ export default function Inicio() {
             setDragging(false);
             pickFile(e.dataTransfer.files[0]);
           }}
-          className={`flex flex-col gap-4 rounded-[22px] border border-dashed bg-panel px-5 pb-3.5 pt-5 transition-colors ${dragging ? 'border-primary bg-primary-soft' : 'border-white/10 focus-within:border-white/25'}`}
+          className={`flex flex-col gap-4 rounded-[22px] border border-dashed bg-panel px-5 pb-3.5 pt-5 transition-colors ${dragging ? 'border-primary bg-primary-soft' : 'border-line-strong focus-within:border-muted'}`}
         >
           {file && (
             <div className="flex flex-wrap gap-2">
@@ -162,7 +162,7 @@ export default function Inicio() {
                 <span className="min-w-0 flex-[1_1_280px] truncate text-[15px] font-medium">{t.title}</span>
                 <CategoryBadge category={catById[t.categoryId]} />
                 <Bracket value={mmss(t.duration)} />
-                <span className="w-20 text-right text-[13px] text-muted">{when(t.createdAt)}</span>
+                <span className="w-[84px] whitespace-nowrap text-right text-[13px] text-muted">{when(t.createdAt)}</span>
               </a>
             ))}
           </Panel>

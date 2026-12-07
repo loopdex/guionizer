@@ -17,7 +17,7 @@ function Ring({ value }) {
   return (
     <div className="relative size-[200px]">
       <svg viewBox="0 0 200 200" className="size-full" aria-hidden="true">
-        <circle cx="100" cy="100" r="84" fill="none" stroke="#222226" strokeWidth="12" />
+        <circle cx="100" cy="100" r="84" fill="none" stroke="var(--color-track)" strokeWidth="12" />
         <circle
           cx="100" cy="100" r="84" fill="none" stroke="var(--primary)" strokeWidth="12" strokeLinecap="round"
           strokeDasharray={`${(c * value) / 100} ${c}`} transform="rotate(-90 100 100)"
@@ -48,7 +48,7 @@ function StepIcon({ state }) {
       </svg>
     );
   }
-  return <span className="size-8 shrink-0 rounded-full border-2 border-dashed border-[#3A3A40]" />;
+  return <span className="size-8 shrink-0 rounded-full border-2 border-dashed border-line-strong" />;
 }
 
 export default function Procesando({ id }) {
