@@ -5,6 +5,7 @@ import os from 'node:os';
 import { spawn, execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { HOME, MODELS, BIN, TRANSCRIPTS, PKG_ROOT } from './paths.js';
+import { findApps, removeApps, runningFromApp } from './launcher.js';
 
 const run = promisify(execFile);
 
@@ -48,6 +49,7 @@ export async function storage() {
 
 /** Cómo se instaló el paquete: por npx (carpeta en la caché), global con npm, o en desarrollo */
 export async function installKind() {
+  if (runningFromApp()) return { kind: 'app' };
   const npx = PKG_ROOT.match(/^(.*[\\/]_npx[\\/][^\\/]+)[\\/]/);
   if (npx) return { kind: 'npx', dir: npx[1] };
   try {
@@ -61,7 +63,7 @@ export async function installKind() {
 export async function uninstallPlan() {
   const st = await storage();
   const inst = await installKind();
-  return { ...st, install: inst.kind };
+  return { ...st, install: inst.kind, apps: await findApps() };
 }
 
 /**
@@ -77,6 +79,7 @@ export async function removeHome(home = HOME) {
 
 export async function uninstall() {
   await removeHome();
+  await removeApps();
   const inst = await installKind();
   if (inst.kind === 'npx') {
     await fs.rm(inst.dir, { recursive: true, force: true });

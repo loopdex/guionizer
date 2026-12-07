@@ -33,4 +33,6 @@ export const api = {
     }),
   // EventSource no manda encabezados: el token va en la URL
   events: (jobId) => new EventSource(`/api/jobs/${jobId}/events?token=${TOKEN}`),
+  // Mientras la pestaña viva, el servidor sabe que alguien lo usa
+  presence: () => new EventSource(`/api/presence?token=${TOKEN}`),
 };

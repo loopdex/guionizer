@@ -14,18 +14,17 @@ Guionizer by Loopdex.
 
 ## Cómo usarlo
 
+Instálalo una sola vez desde la Terminal (o pídele a tu asistente de IA que lo haga):
+
 ```sh
 npx guionizer
 ```
 
-O instálalo una vez y ábrelo cuando quieras:
+Revisa e instala lo que haga falta, crea la app **Guionizer** en Aplicaciones y abre `http://localhost:4747` en tu navegador.
 
-```sh
-npm i -g guionizer
-guionizer
-```
+**Desde ahí, ya no necesitas la Terminal.** Abre Guionizer como cualquier app: desde Launchpad, Spotlight (⌘ + espacio y escribe «Guionizer») o déjalo fijo en el Dock. Si ya estaba abierto, solo te trae la pestaña.
 
-La primera vez revisa e instala lo que haga falta y luego abre `http://localhost:4747` en tu navegador. Para cerrarlo, presiona `Ctrl+C` en la terminal.
+Para cerrarlo, usa **Ajustes › Cerrar Guionizer**. Si cierras todas sus pestañas, se apaga solo a los 5 minutos.
 
 ## Comandos
 

@@ -115,10 +115,30 @@ export default function App() {
     return c;
   };
 
+  // Si Guionizer se cierra (botón, Ctrl+C o se apagó solo), la pestaña lo dice en vez de fallar
+  const [link, setLink] = useState(0);
+  const away = page === 'adios' || page === 'cerrado';
+  useEffect(() => {
+    if (away) return;
+    const es = api.presence();
+    es.onerror = async () => {
+      es.close();
+      try {
+        await api.get('/api/config');
+        setLink((n) => n + 1); // corte breve: se vuelve a conectar
+      } catch (e) {
+        if (e.status === 401) location.reload(); // Guionizer se reinició: hay token nuevo
+        else go('cerrado');
+      }
+    };
+    return () => es.close();
+  }, [away, link]);
+
   const problems = tools ? tools.filter((t) => t.status === 'error' || t.status === 'missing').length : null;
   const ctx = { config, updateConfig, setConfig, categories, refreshCategories, tools, setTools, refreshTools, notify };
 
   if (page === 'adios') return <Adios />;
+  if (page === 'cerrado') return <Adios closed />;
 
   const screens = {
     '': <Inicio />,

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Ícono de la app de Mac: rejilla de Apple (824 px con esquinas de 185) y la cabeza de Giorno del logo -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F2294F"/>
+      <stop offset="1" stop-color="#C40F31"/>
+    </linearGradient>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#000" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)" filter="url(#sh)"/>
+  <g transform="translate(152 120) scale(7.2)">
+    <path d="M22 50 L26 14 L50 32 Z M78 50 L74 14 L50 32 Z" fill="#111113" stroke="#111113" stroke-width="5" stroke-linejoin="round"/>
+    <ellipse cx="50" cy="60" rx="34" ry="28" fill="#111113"/>
+    <circle cx="37" cy="60" r="11" fill="#F2EEDC"/>
+    <circle cx="63" cy="60" r="11" fill="#F2EEDC"/>
+    <circle cx="38" cy="61" r="7.5" fill="#111113"/>
+    <circle cx="62" cy="61" r="7.5" fill="#111113"/>
+    <path d="M47 71 L53 71 L50 74.5 Z" fill="#E5173F" stroke="#E5173F" stroke-width="1.5" stroke-linejoin="round"/>
+  </g>
+</svg>

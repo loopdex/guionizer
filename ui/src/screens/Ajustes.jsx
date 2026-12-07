@@ -205,6 +205,9 @@ export default function Ajustes() {
           </Panel>
         )}
         <div>
+          <Row label="Cerrar Guionizer" hint="Lo apaga en tu Mac. Se vuelve a abrir desde Aplicaciones, Launchpad o Spotlight. Si cierras todas las pestañas, se apaga solo a los 5 minutos.">
+            <Button onClick={() => api.post('/api/shutdown').then(() => go('cerrado'), (e) => notify(e.message, true))}>Cerrar Guionizer</Button>
+          </Row>
           <Row label="Abrir carpeta" hint={`Abre ${home} en el Finder.`}>
             <Button onClick={openFolder}><Icon name="folder" />Abrir carpeta</Button>
           </Row>
@@ -247,7 +250,8 @@ export default function Ajustes() {
               [`${home}/bin`, size(plan.bin)],
               [`${home}/transcripts (${plan.transcripts})`, size(plan.history)],
               ['Ajustes y categorías', size(plan.other)],
-              [plan.install === 'npx' ? 'El programa (caché de npx)' : plan.install === 'global' ? 'El programa (npm global)' : 'El programa (no aplica en desarrollo)', ''],
+              [{ npx: 'El programa (caché de npx)', global: 'El programa (npm global)', app: 'El programa', dev: 'El programa (no aplica en desarrollo)' }[plan.install], ''],
+              ...plan.apps.map((a) => [a.replace(/^\/Users\/[^/]+/, '~'), 'app']),
             ].map(([a, b]) => (
               <li key={a} className="flex justify-between gap-4 py-2">
                 <span>{a}</span>

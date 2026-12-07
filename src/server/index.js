@@ -34,9 +34,10 @@ function safeEqual(a, b) {
 }
 
 /**
- * @param {{port: number, onUninstalled?: () => void}} opts
+ * @param {{port: number, onUninstalled?: () => void, onShutdown?: () => void, idleMs?: number}} opts
+ * idleMs: se apaga solo tras ese tiempo sin pestañas abiertas ni transcripciones (modo app)
  */
-export async function createServer({ port, onUninstalled }) {
+export async function createServer({ port, onUninstalled, onShutdown, idleMs }) {
   const token = randomBytes(24).toString('hex');
   const hosts = new Set([`127.0.0.1:${port}`, `localhost:${port}`]);
   const origins = new Set([...hosts].map((h) => `http://${h}`));
@@ -198,6 +199,41 @@ export async function createServer({ port, onUninstalled }) {
     });
     return { ok: true };
   });
+
+  // ---------- Pestañas abiertas: cada una mantiene esta conexión mientras vive
+  let tabs = 0;
+  let emptySince = Date.now();
+  app.get('/api/presence', (req, reply) => {
+    reply.hijack();
+    const res = reply.raw;
+    res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store', connection: 'keep-alive' });
+    res.write(': hola\n\n');
+    tabs++;
+    const ping = setInterval(() => res.write(': ping\n\n'), 30_000);
+    req.raw.on('close', () => {
+      clearInterval(ping);
+      if (--tabs === 0) emptySince = Date.now();
+    });
+  });
+
+  app.post('/api/shutdown', async (req, reply) => {
+    current?.cancel();
+    reply.raw.once('finish', () => onShutdown?.());
+    return { ok: true };
+  });
+
+  if (idleMs) {
+    let lastTick = Date.now();
+    const timer = setInterval(() => {
+      const now = Date.now();
+      // Si la Mac durmió, el reloj saltó: se cuenta desde que despertó
+      if (now - lastTick > 60_000) emptySince = now;
+      lastTick = now;
+      const busy = current && !current.finished;
+      if (tabs === 0 && !busy && now - emptySince > idleMs) onShutdown?.();
+    }, Math.min(15_000, idleMs));
+    timer.unref();
+  }
 
   await app.listen({ port, host: '127.0.0.1' });
   return { app, token, url: `http://localhost:${port}` };
