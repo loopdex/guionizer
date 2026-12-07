@@ -118,3 +118,9 @@ test('encuentra el gancho y cuándo termina de decirse', async () => {
   assert.equal(endsAt('Esto es el gancho.', segments), 2);
   assert.equal(endsAt('nada que ver', segments), null);
 });
+
+test('el gancho no se lleva una frase corta que ya empieza el desarrollo', () => {
+  const raw = '¿Sabías que puedes pasar a texto lo que dice cualquier creador? Primero, copias el link. Después, lo pegas en la app. Whisper lo transcribe en tu Mac. Así que ya no escribes a mano.';
+  const { text } = clean(raw, { format: 'guion' });
+  assert.match(text, /^GANCHO\n¿Sabías que puedes pasar a texto lo que dice cualquier creador\?\n\nDESARROLLO\nPrimero, copias el link\./);
+});

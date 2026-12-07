@@ -54,9 +54,11 @@ export function structure(pieces, lang = 'es') {
   // Muy corto para tener partes: solo párrafos
   if (idx.length < 4) return paragraphs(pieces, r.turn).join('\n\n');
 
-  // Gancho: la primera frase, y la siguiente si es una reacción corta («Suena muchísimo, ¿verdad?»)
+  // Gancho: la primera frase, y la siguiente si es una reacción corta («Suena muchísimo, ¿verdad?»),
+  // no si ya arranca el desarrollo («Primero, copias el link.»)
   let hookEnd = idx[0];
-  if (words(pieces[idx[1]].text) <= 5) hookEnd = idx[1];
+  const second = pieces[idx[1]].text;
+  if (words(second) <= 5 && !r.turn.test(plain(second))) hookEnd = idx[1];
 
   // CTA: desde la primera de las 3 últimas frases que pide algo
   const tail = idx.slice(-3).filter((i) => i > hookEnd);

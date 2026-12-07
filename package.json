@@ -3,6 +3,11 @@
   "version": "0.1.0",
   "description": "Del Reel al guion en segundos. Transcribe Reels en tu computadora con Whisper.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/loopdex/guionizer.git"
+  },
+  "homepage": "https://github.com/loopdex/guionizer#readme",
   "author": "Loopdex",
   "type": "module",
   "bin": {
