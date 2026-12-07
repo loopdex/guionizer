@@ -14,6 +14,7 @@ import { runDoctor, checkUpdate } from '../doctor/index.js';
 import { openFolder, storage, uninstallPlan, uninstall, chooseFolder } from '../system.js';
 
 const MAX_UPLOAD = 2 * 1024 ** 3;
+const MAX_LINKS = 20;
 const UPLOAD_EXT = /\.(mp4|mov|m4v|webm|mkv|mp3|m4a|aac|wav|ogg|opus|flac)$/i;
 
 export async function findPort(start = DEFAULT_PORT) {
@@ -82,15 +83,41 @@ export async function createServer({ port, onUninstalled, onShutdown, onUpdate, 
     return reply.type('text/html').header('cache-control', 'no-store').send(await indexHtml());
   });
 
-  // ---------- Trabajos
-  const startJob = (opts) => {
-    if (current && !current.finished) throw Object.assign(new Error('Ya hay una transcripción en curso'), { statusCode: 409 });
+  // ---------- Trabajos: uno a la vez; los demás esperan en fila
+  const queue = [];
+  let batch = []; // los trabajos desde que la fila estuvo vacía, para mostrar «2 de 5»
+  const runNext = () => {
+    current = queue.shift() ?? null;
+    if (!current) return;
+    current.started = true;
+    current.run();
+  };
+  const enqueue = (opts) => {
     const job = new Job(opts);
     jobs.set(job.id, job);
-    current = job;
-    job.on('end', () => setTimeout(() => jobs.delete(job.id), 10 * 60 * 1000).unref());
-    job.run();
-    return { id: job.id };
+    job.on('end', () => {
+      setTimeout(() => jobs.delete(job.id), 10 * 60 * 1000).unref();
+      runNext();
+    });
+    if (!busy()) batch = [];
+    batch.push(job);
+    queue.push(job);
+    if (!current || current.finished) runNext();
+    return job.id;
+  };
+  const busy = () => Boolean((current && !current.finished) || queue.length);
+  const dropQueue = () => {
+    for (const job of queue.splice(0)) {
+      batch = batch.filter((j) => j !== job);
+      if (job.file) fsp.rm(job.file, { force: true }).catch(() => {});
+    }
+  };
+  const status = (job) => {
+    if (!job.started) return { state: 'waiting' };
+    if (!job.finished) return { state: 'running' };
+    const last = job.events.at(-1);
+    if (last?.type === 'done') return { state: 'done', transcriptId: last.transcript.id, title: last.transcript.title };
+    return last?.code === 'cancelled' ? { state: 'skipped' } : { state: 'error', message: last?.message };
   };
 
   app.post('/api/jobs', async (req) => {
@@ -111,9 +138,24 @@ export async function createServer({ port, onUninstalled, onShutdown, onUpdate, 
         await fsp.rm(file, { force: true });
         throw e instanceof JobError ? e : new JobError('No se pudo recibir el archivo.', 'upload_failed');
       }
-      return startJob({ file, fileName: name, lang });
+      return { id: enqueue({ file, fileName: name, lang }), current: current.id };
     }
-    return startJob({ url: parseUrl(req.body?.url), lang });
+    // Uno o varios links: se revisan todos antes de poner alguno en la fila
+    const given = req.body?.urls ?? [req.body?.url];
+    if (!Array.isArray(given) || !given.length) throw new JobError('Falta el link.', 'bad_url');
+    if (given.length > MAX_LINKS) throw new JobError(`Puedes pegar hasta ${MAX_LINKS} links a la vez.`, 'too_many');
+    const urls = [...new Set(given.map(parseUrl))];
+    const ids = urls.map((url) => enqueue({ url, lang }));
+    return { id: ids[0], ids, current: current.id };
+  });
+
+  // La fila actual: qué terminó, qué corre y qué espera
+  app.get('/api/queue', () => batch.map((j) => ({ id: j.id, label: j.url ?? j.fileName, ...status(j) })));
+  // Vacía la fila y cancela lo que corre
+  app.delete('/api/queue', () => {
+    dropQueue();
+    current?.cancel();
+    return { ok: true };
   });
 
   // Progreso en vivo con Server-Sent Events (EventSource no manda encabezados: el token va en la URL)
@@ -141,7 +183,13 @@ export async function createServer({ port, onUninstalled, onShutdown, onUpdate, 
   app.delete('/api/jobs/:id', async (req, reply) => {
     const job = jobs.get(req.params.id);
     if (!job) return reply.code(404).send({ error: 'No existe' });
-    job.cancel();
+    if (queue.includes(job)) {
+      // Aún esperaba: solo sale de la fila
+      queue.splice(queue.indexOf(job), 1);
+      batch = batch.filter((j) => j !== job);
+      jobs.delete(job.id);
+      if (job.file) await fsp.rm(job.file, { force: true });
+    } else job.cancel();
     return { ok: true };
   });
 
@@ -197,6 +245,7 @@ export async function createServer({ port, onUninstalled, onShutdown, onUpdate, 
   app.get('/api/uninstall', () => uninstallPlan());
   app.post('/api/uninstall', async (req, reply) => {
     if (req.body?.confirm !== 'ELIMINAR') throw new store.InputError('Escribe ELIMINAR para confirmar');
+    dropQueue();
     current?.cancel();
     // Se borra después de que la respuesta llegó al navegador
     reply.raw.once('finish', async () => {
@@ -227,12 +276,14 @@ export async function createServer({ port, onUninstalled, onShutdown, onUpdate, 
   app.post('/api/update', async (req, reply) => {
     const u = await checkUpdate(true);
     if (!u.available) throw new store.InputError('Ya tienes la última versión');
+    dropQueue();
     current?.cancel();
     reply.raw.once('finish', () => onUpdate?.(u.latest));
     return { ok: true, version: u.latest };
   });
 
   app.post('/api/shutdown', async (req, reply) => {
+    dropQueue();
     current?.cancel();
     reply.raw.once('finish', () => onShutdown?.());
     return { ok: true };
@@ -245,8 +296,7 @@ export async function createServer({ port, onUninstalled, onShutdown, onUpdate, 
       // Si la Mac durmió, el reloj saltó: se cuenta desde que despertó
       if (now - lastTick > 60_000) emptySince = now;
       lastTick = now;
-      const busy = current && !current.finished;
-      if (tabs === 0 && !busy && now - emptySince > idleMs) onShutdown?.();
+      if (tabs === 0 && !busy() && now - emptySince > idleMs) onShutdown?.();
     }, Math.min(15_000, idleMs));
     timer.unref();
   }

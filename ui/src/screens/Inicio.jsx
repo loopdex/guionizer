@@ -49,14 +49,17 @@ export default function Inicio() {
     if (busy || (!file && !url.trim())) return;
     setBusy(true);
     try {
-      const { id } = file ? await api.upload(file, lang) : await api.post(`/api/jobs?lang=${lang}`, { url: url.trim() });
-      go(`procesando/${id}`);
+      // Si ya hay algo transcribiéndose, lo nuevo queda en fila y se muestra lo que corre
+      const { current } = file ? await api.upload(file, lang) : await api.post(`/api/jobs?lang=${lang}`, { urls: links.length ? links : [url.trim()] });
+      go(`procesando/${current}`);
     } catch (err) {
       notify(err.message, true);
       setBusy(false);
     }
   };
 
+  // Varios links pegados juntos: el campo de una línea quita los saltos, así que se cortan donde empieza cada «http»
+  const links = url.match(/https?:\/\/.+?(?=https?:\/\/|\s|$)/g) ?? [];
   const ready = Boolean(file || url.trim());
   const catById = Object.fromEntries(categories.map((c) => [c.id, c]));
 
@@ -108,7 +111,7 @@ export default function Inicio() {
           <label className="flex items-center text-xl">
             <span className="sr-only">Link del Reel</span>
             <input
-              type="url"
+              type="text"
               inputMode="url"
               value={url}
               disabled={Boolean(file)}
@@ -146,7 +149,11 @@ export default function Inicio() {
           </div>
         </form>
         <div className="mx-2 mb-1 mt-3">
-          <Hint>Todo corre en tu computadora. El audio no se sube a ningún servidor.</Hint>
+          <Hint>
+            {links.length > 1
+              ? `${links.length} links: se transcriben uno tras otro. Puedes hacer otra cosa mientras.`
+              : 'Todo corre en tu computadora. El audio no se sube a ningún servidor. Puedes pegar varios links a la vez.'}
+          </Hint>
         </div>
       </Card>
 

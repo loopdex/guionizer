@@ -26,6 +26,8 @@ Revisa e instala lo que haga falta, crea la app **Guionizer** en Aplicaciones y 
 
 Para cerrarlo, usa **Ajustes › Cerrar Guionizer**. Si cierras todas sus pestañas, se apaga solo a los 5 minutos.
 
+Puedes pegar **varios links a la vez** (hasta 20): se transcriben uno tras otro y al terminar te lleva al historial. Si uno falla, la fila sigue con el siguiente.
+
 Cuando sale una versión nueva, Guionizer te avisa arriba de la pantalla. Toca **Actualizar** y se instala solo; la pestaña se recarga cuando termina.
 
 ## Comandos

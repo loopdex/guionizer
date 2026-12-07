@@ -151,7 +151,7 @@ export default function App() {
 
   const screens = {
     '': <Inicio />,
-    procesando: <Procesando id={param} />,
+    procesando: <Procesando key={param} id={param} />,
     resultado: <Resultado id={param} />,
     historial: <Historial />,
     ganchos: <Ganchos />,
