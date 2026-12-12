@@ -1,6 +1,6 @@
 {
   "name": "guionizer",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Del Reel al guion en segundos. Transcribe Reels en tu computadora con Whisper.",
   "license": "MIT",
   "repository": {

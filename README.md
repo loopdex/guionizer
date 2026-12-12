@@ -27,6 +27,7 @@
 </p>
 
 <p align="center">
+  <a href="https://www.npmjs.com/package/guionizer"><img src="https://img.shields.io/npm/v/guionizer?color=E5173F&label=npm" alt="Versión en npm" /></a>
   <img src="https://img.shields.io/badge/macOS-chip%20M-111113?logo=apple&logoColor=white" alt="macOS con chip M" />
   <img src="https://img.shields.io/badge/100%25-en%20tu%20Mac-E5173F" alt="100% en tu Mac" />
   <img src="https://img.shields.io/badge/precio-gratis-30D158" alt="Gratis" />
